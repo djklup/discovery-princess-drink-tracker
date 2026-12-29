@@ -7,6 +7,7 @@ import {
   addVenue,
   createEmptyState,
   findDrink,
+  getAverageDrinksPerDay,
   getNewestEntries,
   getSummary,
   normalizeState,
@@ -58,6 +59,7 @@ test("migrates older string catalogs and entries without dropping saved details"
     createdAt: "2026-12-28T18:00:00.000Z",
     priceIsEstimate: false,
     isNonAlcoholic: false,
+    didNotFinish: false,
     notes: "",
   });
 });
@@ -78,6 +80,7 @@ test("tracks estimated and receipt prices, non-alcoholic drinks, and notes", () 
     drink: "Mojito",
     priceCents: 900,
     isNonAlcoholic: true,
+    didNotFinish: true,
   });
 
   assert.deepEqual(getSummary(state), {
@@ -85,12 +88,14 @@ test("tracks estimated and receipt prices, non-alcoholic drinks, and notes", () 
     differentDrinks: 1,
     differentVenues: 1,
     nonAlcoholicCount: 1,
-    spendCents: 2400,
-    estimatedSpendCents: 1500,
+    unfinishedCount: 1,
+    drinkValueCents: 2400,
+    estimatedDrinkValueCents: 1500,
   });
   assert.equal(state.entries[0].notes, "Extra mint");
   assert.equal(state.entries[0].priceIsEstimate, true);
   assert.equal(state.entries[1].isNonAlcoholic, true);
+  assert.equal(state.entries[1].didNotFinish, true);
 });
 
 test("adds catalog items without case-insensitive duplicates and can update prices", () => {
@@ -131,15 +136,40 @@ test("edits and removes entries without mutating prior state", () => {
     priceCents: 1200,
     priceIsEstimate: false,
     isNonAlcoholic: true,
+    didNotFinish: true,
     notes: "No rum",
+    createdAt: "2026-12-27T18:30:00.000Z",
   });
   const removed = removeEntry(edited, "sip-1");
 
   assert.equal(state.entries[0].priceCents, 1500);
   assert.equal(edited.entries[0].priceCents, 1200);
   assert.equal(edited.entries[0].isNonAlcoholic, true);
+  assert.equal(edited.entries[0].didNotFinish, true);
   assert.equal(edited.entries[0].notes, "No rum");
+  assert.equal(edited.entries[0].createdAt, "2026-12-27T18:30:00.000Z");
   assert.equal(removed.entries.length, 0);
-  assert.equal(getSummary(removed).spendCents, 0);
+  assert.equal(getSummary(removed).drinkValueCents, 0);
   assert.deepEqual(getNewestEntries(edited).map((entry) => entry.id), ["sip-1"]);
+});
+
+test("averages drinks over calendar days since the first logged day", () => {
+  const firstDay = new Date(2026, 11, 27, 12).toISOString();
+  const laterDay = new Date(2026, 11, 29, 12).toISOString();
+  let state = normalizeState(createEmptyState(), defaults);
+  state = addEntry(state, {
+    id: "day-one",
+    venue: "The Wake",
+    drink: "Mojito",
+    createdAt: firstDay,
+  });
+  state = addEntry(state, {
+    id: "day-three",
+    venue: "The Wake",
+    drink: "Mojito",
+    createdAt: laterDay,
+  });
+
+  assert.equal(getAverageDrinksPerDay(state.entries, new Date(2026, 11, 29)), 2 / 3);
+  assert.equal(getAverageDrinksPerDay([], new Date(2026, 11, 29)), 0);
 });

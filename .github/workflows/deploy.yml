@@ -20,7 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/configure-pages@v5
+      - name: Generate commit-based app version
+        run: |
+          printf '{\n  "version": "v0.%s"\n}\n' "$(git rev-list --count "$GITHUB_SHA")" > version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

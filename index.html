@@ -10,13 +10,15 @@
     <title>Sip Deck — Discovery Princess drink tracker</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="./icons/icon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
     <main class="app-shell">
       <header class="masthead">
-        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div class="brand-mark" aria-hidden="true">
+          <img src="./icons/icon.svg" alt="">
+        </div>
         <p class="eyebrow">YOUR DISCOVERY PRINCESS DRINK DIARY</p>
         <h1>Sip Deck<span class="title-wave" aria-hidden="true">〰</span></h1>
         <p class="intro">Every sip, a little vacation memory.</p>
@@ -60,8 +62,19 @@
           </article>
           <article class="stat-card stat-card--coral">
             <span class="stat-icon stat-dollar" aria-hidden="true">$</span>
-            <p class="stat-number stat-spend" id="spend-total">$0.00</p>
-            <p class="stat-label">Tracked spend (USD)</p>
+            <p class="stat-number stat-spend" id="drink-value-total">$0.00</p>
+            <p class="stat-label">Drink Value (USD)</p>
+          </article>
+          <article class="stat-card stat-card--purple">
+            <span class="stat-icon" aria-hidden="true">◷</span>
+            <p class="stat-number" id="unfinished-count">0</p>
+            <p class="stat-label">Drinks not finished</p>
+          </article>
+          <article class="stat-card stat-card--blue">
+            <span class="stat-icon" aria-hidden="true">↗</span>
+            <p class="stat-number" id="average-per-day">0</p>
+            <p class="stat-label">Avg. drinks / day</p>
+            <p class="stat-detail" id="average-period">after first log</p>
           </article>
         </div>
         <p class="estimate-note" id="estimate-note" hidden></p>
@@ -84,16 +97,19 @@
         <p class="empty-state" id="empty-state">
           Your first sip is waiting to be saved. Tap <strong>Log a drink</strong> when you order.
         </p>
-        <ul class="drink-list" id="drink-list" aria-label="Logged drinks"></ul>
+        <ul class="drink-list day-list" id="drink-list" aria-label="Logged drinks by day"></ul>
       </section>
 
       <aside class="catalog-note">
         <span aria-hidden="true">☼</span>
-        <p>Starter menu prices are estimates. Update them to match your receipt; ship menus and locations can vary.</p>
+        <p>Drink Value is the menu value, not money spent. Starter prices are estimates; ship menus and locations can vary.</p>
       </aside>
 
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
+        <button class="app-info-button" id="open-app-info" type="button">
+          Sip Deck <span id="app-version">v0.4</span> · Add to Home Screen
+        </button>
       </footer>
     </main>
 
@@ -111,10 +127,10 @@
         <form id="entry-form">
           <div class="field">
             <label for="venue-search">Where are you?</label>
-            <input id="venue-search" class="search-input" type="search" placeholder="Find a bar or restaurant" autocomplete="off">
-            <select id="venue-select" name="venue" required aria-label="Choose a bar or restaurant">
-              <option value="">Choose a place</option>
-            </select>
+            <div class="autocomplete">
+              <input id="venue-search" class="search-input" name="venue" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="venue-options" placeholder="Type a place name" autocomplete="off" required>
+              <div class="suggestion-list" id="venue-options" role="listbox" aria-label="Matching places" hidden></div>
+            </div>
             <button class="text-button" id="toggle-venue-add" type="button">＋ Add a place</button>
             <div class="quick-add" id="venue-quick-add" hidden>
               <label class="visually-hidden" for="new-venue-name">New bar or restaurant name</label>
@@ -134,10 +150,11 @@
 
           <div class="field">
             <label for="drink-search">What did you order?</label>
-            <input id="drink-search" class="search-input" type="search" placeholder="Search drinks" autocomplete="off">
-            <select id="drink-select" name="drink" required aria-label="Choose a drink">
-              <option value="">Choose a drink</option>
-            </select>
+            <div class="category-tabs" id="drink-category-tabs" role="group" aria-label="Filter drinks by category"></div>
+            <div class="autocomplete">
+              <input id="drink-search" class="search-input" name="drink" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="drink-options" placeholder="Type a drink name" autocomplete="off" required>
+              <div class="suggestion-list" id="drink-options" role="listbox" aria-label="Matching drinks" hidden></div>
+            </div>
             <button class="text-button" id="toggle-drink-add" type="button">＋ Add a drink</button>
             <div class="quick-add quick-add--drink" id="drink-quick-add" hidden>
               <label class="visually-hidden" for="new-drink-name">New drink name</label>
@@ -169,7 +186,7 @@
           </div>
 
           <div class="field price-field">
-            <label for="price-input">Price <span class="optional">(USD)</span></label>
+            <label for="price-input">Menu value <span class="optional">(USD)</span></label>
             <div class="price-input-wrap">
               <span aria-hidden="true">$</span>
               <input id="price-input" name="price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" placeholder="0.00">
@@ -177,7 +194,7 @@
             <p class="field-hint" id="price-hint">An estimated price will be filled in when you choose a drink.</p>
             <label class="check-row update-price-row" id="update-price-row" for="update-menu-price" hidden>
               <input id="update-menu-price" type="checkbox">
-              <span>Use this as the drink's new default price</span>
+              <span>Use this as the drink's new default value</span>
             </label>
           </div>
 
@@ -189,6 +206,21 @@
             </span>
             <span class="check-decoration" aria-hidden="true">🌿</span>
           </label>
+
+          <label class="check-row unfinished-row" for="did-not-finish-input">
+            <input id="did-not-finish-input" type="checkbox">
+            <span>
+              <strong>I didn't finish this drink</strong>
+              <small>Keep it in your log and count it here</small>
+            </span>
+            <span class="check-decoration" aria-hidden="true">◷</span>
+          </label>
+
+          <div class="field date-field">
+            <label for="created-at-input">When was it?</label>
+            <input id="created-at-input" class="search-input" name="createdAt" type="datetime-local" required>
+            <p class="field-hint">You can change the date and time if you're logging it later.</p>
+          </div>
 
           <div class="field notes-field">
             <label for="notes-input">A note for later <span class="optional">(optional)</span></label>
@@ -202,6 +234,29 @@
             <button class="primary-button submit-button" id="submit-entry" type="submit">Log drink</button>
           </div>
         </form>
+      </div>
+    </dialog>
+
+    <dialog class="drink-dialog about-dialog" id="app-info-dialog" aria-labelledby="app-info-title">
+      <div class="dialog-card">
+        <div class="dialog-handle" aria-hidden="true"></div>
+        <header class="dialog-heading">
+          <div>
+            <p class="eyebrow">YOUR LITTLE CRUISE COMPANION</p>
+            <h2 id="app-info-title">Take Sip Deck with you</h2>
+          </div>
+          <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information">×</button>
+        </header>
+        <p class="about-version">App version <strong id="app-info-version">v0.4</strong></p>
+        <section class="install-instructions" aria-labelledby="ios-install-title">
+          <h3 id="ios-install-title">iPhone or iPad</h3>
+          <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>
+        </section>
+        <section class="install-instructions" aria-labelledby="android-install-title">
+          <h3 id="android-install-title">Android</h3>
+          <p>Open this page in Chrome, tap <strong>⋮</strong>, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+        </section>
+        <p class="about-data-note">Use the same browser on the same device to keep seeing the same log. Your entries stay on that device.</p>
       </div>
     </dialog>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "sip-deck-shell-v2";
+const CACHE_NAME = "sip-deck-shell-v6";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,10 @@ const APP_FILES = [
   "./src/tracker.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
+  "./icons/icon-180.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./version.json",
 ];
 
 self.addEventListener("install", (event) => {

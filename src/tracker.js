@@ -60,6 +60,7 @@ export function validateState(value) {
       isValidPrice(entry.priceCents) &&
       typeof entry.priceIsEstimate === "boolean" &&
       typeof entry.isNonAlcoholic === "boolean" &&
+      typeof entry.didNotFinish === "boolean" &&
       typeof entry.notes === "string",
   );
   if (!validEntry) {
@@ -146,11 +147,11 @@ export function getSummary(state) {
   const venues = new Set(
     state.entries.map((entry) => entry.venue.toLocaleLowerCase()),
   );
-  const spendCents = state.entries.reduce(
+  const drinkValueCents = state.entries.reduce(
     (total, entry) => total + (entry.priceCents ?? 0),
     0,
   );
-  const estimatedSpendCents = state.entries.reduce(
+  const estimatedDrinkValueCents = state.entries.reduce(
     (total, entry) =>
       total + (entry.priceIsEstimate ? (entry.priceCents ?? 0) : 0),
     0,
@@ -162,9 +163,37 @@ export function getSummary(state) {
     differentVenues: venues.size,
     nonAlcoholicCount: state.entries.filter((entry) => entry.isNonAlcoholic)
       .length,
-    spendCents,
-    estimatedSpendCents,
+    unfinishedCount: state.entries.filter((entry) => entry.didNotFinish).length,
+    drinkValueCents,
+    estimatedDrinkValueCents,
   };
+}
+
+export function getAverageDrinksPerDay(entries, today = new Date()) {
+  if (!entries.length) {
+    return 0;
+  }
+
+  const earliest = entries.reduce((result, entry) => {
+    const date = new Date(entry.createdAt);
+    return date < result ? date : result;
+  }, new Date(entries[0].createdAt));
+  const firstDay = new Date(
+    earliest.getFullYear(),
+    earliest.getMonth(),
+    earliest.getDate(),
+  );
+  const currentDay = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+  const daysSinceFirstLog =
+    Math.max(
+      0,
+      Math.round((currentDay.getTime() - firstDay.getTime()) / 86400000),
+    ) + 1;
+  return entries.length / daysSinceFirstLog;
 }
 
 export function getNewestEntries(state) {
@@ -195,6 +224,12 @@ function createEntry(state, details) {
   ) {
     throw new TypeError("Choose whether the drink is non-alcoholic.");
   }
+  if (
+    details.didNotFinish !== undefined &&
+    typeof details.didNotFinish !== "boolean"
+  ) {
+    throw new TypeError("Choose whether the drink was finished.");
+  }
   if (details.notes !== undefined && typeof details.notes !== "string") {
     throw new TypeError("Notes must be text.");
   }
@@ -209,6 +244,7 @@ function createEntry(state, details) {
       (details.priceIsEstimate ??
         (details.priceCents === undefined && drink.priceIsEstimate)),
     isNonAlcoholic: details.isNonAlcoholic ?? drink.isNonAlcoholic,
+    didNotFinish: details.didNotFinish ?? false,
     notes: details.notes ?? "",
     createdAt: details.createdAt ?? new Date().toISOString(),
   };
@@ -289,6 +325,7 @@ function normalizeEntry(entry) {
     priceCents: entry.priceCents ?? null,
     priceIsEstimate: entry.priceIsEstimate ?? false,
     isNonAlcoholic: entry.isNonAlcoholic ?? false,
+    didNotFinish: entry.didNotFinish ?? false,
     notes: entry.notes ?? "",
   };
 }
