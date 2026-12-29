@@ -2,13 +2,48 @@ export function createEmptyState() {
   return { venues: [], drinks: [], entries: [] };
 }
 
+export function createSeededState(defaults) {
+  return normalizeState(createEmptyState(), defaults);
+}
+
+export function normalizeState(savedState, defaults = {}) {
+  if (
+    !savedState ||
+    !Array.isArray(savedState.venues) ||
+    !Array.isArray(savedState.drinks) ||
+    !Array.isArray(savedState.entries)
+  ) {
+    throw new TypeError("Saved tracker data has an unexpected format.");
+  }
+
+  const state = {
+    venues: mergeCatalog(defaults.venues ?? [], savedState.venues, normalizeVenue),
+    drinks: mergeCatalog(defaults.drinks ?? [], savedState.drinks, normalizeDrink),
+    entries: savedState.entries.map(normalizeEntry),
+  };
+  validateState(state);
+  return state;
+}
+
 export function validateState(value) {
+  const validVenue = (venue) =>
+    venue &&
+    typeof venue.name === "string" &&
+    typeof venue.category === "string";
+  const validDrink = (drink) =>
+    drink &&
+    typeof drink.name === "string" &&
+    typeof drink.category === "string" &&
+    isValidPrice(drink.priceCents) &&
+    typeof drink.priceIsEstimate === "boolean" &&
+    typeof drink.isNonAlcoholic === "boolean";
+
   if (
     !value ||
     !Array.isArray(value.venues) ||
-    !value.venues.every((name) => typeof name === "string") ||
+    !value.venues.every(validVenue) ||
     !Array.isArray(value.drinks) ||
-    !value.drinks.every((name) => typeof name === "string") ||
+    !value.drinks.every(validDrink) ||
     !Array.isArray(value.entries)
   ) {
     throw new TypeError("Saved tracker data has an unexpected format.");
@@ -22,55 +57,79 @@ export function validateState(value) {
       typeof entry.venue === "string" &&
       typeof entry.createdAt === "string" &&
       Number.isFinite(new Date(entry.createdAt).getTime()) &&
-      (entry.priceCents === null ||
-        (Number.isInteger(entry.priceCents) && entry.priceCents >= 0)),
+      isValidPrice(entry.priceCents) &&
+      typeof entry.priceIsEstimate === "boolean" &&
+      typeof entry.isNonAlcoholic === "boolean" &&
+      typeof entry.notes === "string",
   );
   if (!validEntry) {
     throw new TypeError("Saved tracker data has an unexpected format.");
   }
 }
 
-export function addCatalogItem(state, collection, value) {
-  if (collection !== "venues" && collection !== "drinks") {
-    throw new TypeError("Choose a valid list for the new item.");
+export function addVenue(state, name, category = "Other places") {
+  const venue = normalizeVenue({ name, category });
+  if (!venue.name) {
+    throw new TypeError("Enter a place name before adding it.");
   }
 
-  const name = value.trim();
-  if (!name) {
-    throw new TypeError("Enter a name before adding it.");
-  }
-
-  const exists = state[collection].some(
-    (item) => item.toLocaleLowerCase() === name.toLocaleLowerCase(),
-  );
-  if (exists) {
+  if (state.venues.some((item) => sameName(item.name, venue.name))) {
     return state;
   }
+  return { ...state, venues: [...state.venues, venue] };
+}
 
-  return { ...state, [collection]: [...state[collection], name] };
+export function addDrink(state, details) {
+  const drink = normalizeDrink(details);
+  if (!drink.name) {
+    throw new TypeError("Enter a drink name before adding it.");
+  }
+  if (!isValidPrice(drink.priceCents)) {
+    throw new TypeError("Drink price must be a non-negative amount in cents.");
+  }
+  if (state.drinks.some((item) => sameName(item.name, drink.name))) {
+    return state;
+  }
+  return { ...state, drinks: [...state.drinks, drink] };
+}
+
+export function updateDrinkPrice(state, drinkName, priceCents) {
+  if (!isValidPrice(priceCents)) {
+    throw new TypeError("Drink price must be a non-negative amount in cents.");
+  }
+  if (!findDrink(state, drinkName)) {
+    throw new TypeError("Choose a saved drink before changing its price.");
+  }
+
+  return {
+    ...state,
+    drinks: state.drinks.map((drink) =>
+      sameName(drink.name, drinkName)
+        ? { ...drink, priceCents, priceIsEstimate: false }
+        : drink,
+    ),
+  };
+}
+
+export function findDrink(state, name) {
+  return state.drinks.find((drink) => sameName(drink.name, name)) ?? null;
 }
 
 export function addEntry(state, details) {
-  const venue = details.venue.trim();
-  const drink = details.drink.trim();
-  if (!state.venues.includes(venue) || !state.drinks.includes(drink)) {
-    throw new TypeError("Choose a saved place and drink before logging.");
-  }
-  if (
-    details.priceCents !== null &&
-    (!Number.isInteger(details.priceCents) || details.priceCents < 0)
-  ) {
-    throw new TypeError("Price must be a non-negative amount in cents.");
+  return { ...state, entries: [...state.entries, createEntry(state, details)] };
+}
+
+export function updateEntry(state, id, changes) {
+  const existing = state.entries.find((entry) => entry.id === id);
+  if (!existing) {
+    throw new TypeError("That drink is no longer in the log.");
   }
 
-  const entry = {
-    id: details.id ?? createId(),
-    drink,
-    venue,
-    priceCents: details.priceCents,
-    createdAt: details.createdAt ?? new Date().toISOString(),
+  const updated = createEntry(state, { ...existing, ...changes, id });
+  return {
+    ...state,
+    entries: state.entries.map((entry) => (entry.id === id ? updated : entry)),
   };
-  return { ...state, entries: [...state.entries, entry] };
 }
 
 export function removeEntry(state, id) {
@@ -91,12 +150,20 @@ export function getSummary(state) {
     (total, entry) => total + (entry.priceCents ?? 0),
     0,
   );
+  const estimatedSpendCents = state.entries.reduce(
+    (total, entry) =>
+      total + (entry.priceIsEstimate ? (entry.priceCents ?? 0) : 0),
+    0,
+  );
 
   return {
     drinkCount: state.entries.length,
     differentDrinks: drinks.size,
     differentVenues: venues.size,
+    nonAlcoholicCount: state.entries.filter((entry) => entry.isNonAlcoholic)
+      .length,
     spendCents,
+    estimatedSpendCents,
   };
 }
 
@@ -106,6 +173,135 @@ export function getNewestEntries(state) {
       new Date(second.createdAt).getTime() -
       new Date(first.createdAt).getTime(),
   );
+}
+
+function createEntry(state, details) {
+  const venue = state.venues.find((item) => sameName(item.name, details.venue));
+  const drink = findDrink(state, details.drink);
+  if (!venue || !drink) {
+    throw new TypeError("Choose a saved place and drink before logging.");
+  }
+
+  const priceCents =
+    details.priceCents === undefined
+      ? drink.priceCents
+      : details.priceCents;
+  if (!isValidPrice(priceCents)) {
+    throw new TypeError("Price must be a non-negative amount in cents.");
+  }
+  if (
+    details.isNonAlcoholic !== undefined &&
+    typeof details.isNonAlcoholic !== "boolean"
+  ) {
+    throw new TypeError("Choose whether the drink is non-alcoholic.");
+  }
+  if (details.notes !== undefined && typeof details.notes !== "string") {
+    throw new TypeError("Notes must be text.");
+  }
+
+  return {
+    id: details.id ?? createId(),
+    drink: drink.name,
+    venue: venue.name,
+    priceCents,
+    priceIsEstimate:
+      priceCents !== null &&
+      (details.priceIsEstimate ??
+        (details.priceCents === undefined && drink.priceIsEstimate)),
+    isNonAlcoholic: details.isNonAlcoholic ?? drink.isNonAlcoholic,
+    notes: details.notes ?? "",
+    createdAt: details.createdAt ?? new Date().toISOString(),
+  };
+}
+
+function mergeCatalog(defaultItems, savedItems, normalize) {
+  const result = [];
+  const positions = new Map();
+
+  for (const rawItem of [...defaultItems, ...savedItems]) {
+    const item = normalize(rawItem);
+    if (!item.name) {
+      throw new TypeError("Saved tracker data has an empty catalog item.");
+    }
+
+    const key = item.name.toLocaleLowerCase();
+    const existingIndex = positions.get(key);
+    if (existingIndex === undefined) {
+      positions.set(key, result.length);
+      result.push(item);
+    } else if (typeof rawItem !== "string") {
+      result[existingIndex] = { ...result[existingIndex], ...item };
+    }
+  }
+  return result;
+}
+
+function normalizeVenue(value) {
+  if (typeof value === "string") {
+    return { name: value.trim(), category: "Other places" };
+  }
+  if (!value || typeof value.name !== "string") {
+    throw new TypeError("Saved tracker data has an invalid place.");
+  }
+
+  return {
+    name: value.name.trim(),
+    category:
+      typeof value.category === "string" && value.category
+        ? value.category
+        : "Other places",
+  };
+}
+
+function normalizeDrink(value) {
+  if (typeof value === "string") {
+    return {
+      name: value.trim(),
+      category: "Other drinks",
+      priceCents: null,
+      priceIsEstimate: false,
+      isNonAlcoholic: false,
+    };
+  }
+  if (!value || typeof value.name !== "string") {
+    throw new TypeError("Saved tracker data has an invalid drink.");
+  }
+
+  return {
+    name: value.name.trim(),
+    category:
+      typeof value.category === "string" && value.category
+        ? value.category
+        : "Other drinks",
+    priceCents: value.priceCents ?? null,
+    priceIsEstimate: value.priceIsEstimate ?? false,
+    isNonAlcoholic: value.isNonAlcoholic ?? false,
+  };
+}
+
+function normalizeEntry(entry) {
+  if (!entry || typeof entry !== "object") {
+    throw new TypeError("Saved tracker data has an invalid drink entry.");
+  }
+
+  return {
+    ...entry,
+    priceCents: entry.priceCents ?? null,
+    priceIsEstimate: entry.priceIsEstimate ?? false,
+    isNonAlcoholic: entry.isNonAlcoholic ?? false,
+    notes: entry.notes ?? "",
+  };
+}
+
+function isValidPrice(value) {
+  return (
+    value === null ||
+    (Number.isInteger(value) && value >= 0 && value <= 999999)
+  );
+}
+
+function sameName(first, second) {
+  return first.toLocaleLowerCase() === second.toLocaleLowerCase();
 }
 
 function createId() {

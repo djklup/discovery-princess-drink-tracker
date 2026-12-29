@@ -19,86 +19,59 @@
         <div class="brand-mark" aria-hidden="true">✦</div>
         <p class="eyebrow">YOUR DISCOVERY PRINCESS DRINK DIARY</p>
         <h1>Sip Deck<span class="title-wave" aria-hidden="true">〰</span></h1>
-        <p class="intro">A little log for all your lovely little sips.</p>
+        <p class="intro">Every sip, a little vacation memory.</p>
       </header>
 
       <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
 
-      <section class="stats-grid" aria-label="Your drink summary">
-        <article class="stat-card stat-card--coral">
-          <span class="stat-icon" aria-hidden="true">🥂</span>
-          <p class="stat-number" id="drinks-total">0</p>
-          <p class="stat-label">Drinks logged</p>
-        </article>
-        <article class="stat-card stat-card--blue">
-          <span class="stat-icon" aria-hidden="true">🍹</span>
-          <p class="stat-number" id="different-drinks">0</p>
-          <p class="stat-label">Different drinks tried</p>
-        </article>
-        <article class="stat-card stat-card--gold">
-          <span class="stat-icon" aria-hidden="true">⚓</span>
-          <p class="stat-number" id="different-venues">0</p>
-          <p class="stat-label">Places visited</p>
-        </article>
-        <article class="stat-card stat-card--mint">
-          <span class="stat-icon" aria-hidden="true">$</span>
-          <p class="stat-number" id="spend-total">$0.00</p>
-          <p class="stat-label">Tracked spend (USD)</p>
-        </article>
-      </section>
-
-      <section class="panel log-panel" aria-labelledby="log-title">
-        <div class="section-heading">
+      <section class="summary-panel" aria-labelledby="summary-title">
+        <div class="summary-heading">
           <div>
-            <p class="eyebrow">THE GOOD STUFF</p>
-            <h2 id="log-title">Log a drink</h2>
+            <p class="eyebrow">YOUR CRUISE SO FAR</p>
+            <h2 id="summary-title">Sip by sip</h2>
           </div>
-          <span class="heading-sparkle" aria-hidden="true">✷</span>
+          <span class="summary-sparkle" aria-hidden="true">✷</span>
         </div>
-        <p class="section-note">A couple of taps, then back to the fun.</p>
 
-        <form id="log-form">
-          <div class="field">
-            <label for="venue-select">Where are you?</label>
-            <select id="venue-select" name="venue" required>
-              <option value="">Choose a bar or restaurant</option>
-            </select>
-            <button class="text-button" id="toggle-venue-form" type="button">＋ Add a place</button>
-            <div class="quick-add" id="venue-form" hidden>
-              <label class="visually-hidden" for="venue-name">New bar or restaurant name</label>
-              <input id="venue-name" type="text" maxlength="60" placeholder="e.g. The Wake" autocomplete="off">
-              <button class="small-button" id="save-venue" type="button">Add place</button>
-              <button class="cancel-button" id="cancel-venue" type="button" aria-label="Cancel adding a place">Cancel</button>
-            </div>
+        <div class="total-card">
+          <div class="total-icon" aria-hidden="true">🍹</div>
+          <div>
+            <p class="total-number" id="drink-count">0</p>
+            <p class="total-label">drinks logged</p>
           </div>
+          <span class="total-caption">Cheers to the good stuff!</span>
+        </div>
 
-          <div class="field">
-            <label for="drink-select">What did you order?</label>
-            <select id="drink-select" name="drink" required>
-              <option value="">Choose a drink</option>
-            </select>
-            <button class="text-button" id="toggle-drink-form" type="button">＋ Add a drink</button>
-            <div class="quick-add" id="drink-form" hidden>
-              <label class="visually-hidden" for="drink-name">New drink name</label>
-              <input id="drink-name" type="text" maxlength="60" placeholder="e.g. Pineapple daiquiri" autocomplete="off">
-              <button class="small-button" id="save-drink" type="button">Add drink</button>
-              <button class="cancel-button" id="cancel-drink" type="button" aria-label="Cancel adding a drink">Cancel</button>
-            </div>
-          </div>
-
-          <div class="field price-field">
-            <label for="price-input">Price <span class="optional">(optional, USD)</span></label>
-            <div class="price-input-wrap">
-              <span aria-hidden="true">$</span>
-              <input id="price-input" name="price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" placeholder="0.00">
-            </div>
-          </div>
-
-          <button class="primary-button" type="submit">
-            <span aria-hidden="true">＋</span> Add to my log
-          </button>
-        </form>
+        <div class="stats-grid" aria-label="Drink details">
+          <article class="stat-card stat-card--blue">
+            <span class="stat-icon" aria-hidden="true">✨</span>
+            <p class="stat-number" id="different-drinks">0</p>
+            <p class="stat-label">Different drinks tried</p>
+          </article>
+          <article class="stat-card stat-card--gold">
+            <span class="stat-icon" aria-hidden="true">⚓</span>
+            <p class="stat-number" id="different-venues">0</p>
+            <p class="stat-label">Places visited</p>
+          </article>
+          <article class="stat-card stat-card--mint">
+            <span class="stat-icon" aria-hidden="true">🥤</span>
+            <p class="stat-number" id="nonalcoholic-count">0</p>
+            <p class="stat-label">Non-alcoholic sips</p>
+          </article>
+          <article class="stat-card stat-card--coral">
+            <span class="stat-icon stat-dollar" aria-hidden="true">$</span>
+            <p class="stat-number stat-spend" id="spend-total">$0.00</p>
+            <p class="stat-label">Tracked spend (USD)</p>
+          </article>
+        </div>
+        <p class="estimate-note" id="estimate-note" hidden></p>
       </section>
+
+      <button class="primary-button log-button" id="open-log" type="button">
+        <span class="button-plus" aria-hidden="true">＋</span>
+        <span>Log a drink</span>
+        <span class="button-cheers" aria-hidden="true">🥂</span>
+      </button>
 
       <section class="panel history-panel" aria-labelledby="history-title">
         <div class="section-heading history-heading">
@@ -109,17 +82,129 @@
           <span class="entry-count" id="entry-count">0</span>
         </div>
         <p class="empty-state" id="empty-state">
-          Your log is ready when you are. Add a place and a drink to save your first sip.
+          Your first sip is waiting to be saved. Tap <strong>Log a drink</strong> when you order.
         </p>
         <ul class="drink-list" id="drink-list" aria-label="Logged drinks"></ul>
       </section>
 
-      <footer class="app-footer">
+      <aside class="catalog-note">
         <span aria-hidden="true">☼</span>
+        <p>Starter menu prices are estimates. Update them to match your receipt; ship menus and locations can vary.</p>
+      </aside>
+
+      <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
-        <p class="install-hint">On iPhone: open in Safari, tap Share, then <strong>Add to Home Screen</strong>.</p>
       </footer>
     </main>
+
+    <dialog class="drink-dialog" id="drink-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-card">
+        <div class="dialog-handle" aria-hidden="true"></div>
+        <header class="dialog-heading">
+          <div>
+            <p class="eyebrow" id="dialog-kicker">A LITTLE SIP, SAVED</p>
+            <h2 id="dialog-title">Log a drink</h2>
+          </div>
+          <button class="icon-button" id="close-dialog" type="button" aria-label="Close drink form">×</button>
+        </header>
+
+        <form id="entry-form">
+          <div class="field">
+            <label for="venue-search">Where are you?</label>
+            <input id="venue-search" class="search-input" type="search" placeholder="Find a bar or restaurant" autocomplete="off">
+            <select id="venue-select" name="venue" required aria-label="Choose a bar or restaurant">
+              <option value="">Choose a place</option>
+            </select>
+            <button class="text-button" id="toggle-venue-add" type="button">＋ Add a place</button>
+            <div class="quick-add" id="venue-quick-add" hidden>
+              <label class="visually-hidden" for="new-venue-name">New bar or restaurant name</label>
+              <input id="new-venue-name" type="text" maxlength="60" placeholder="Place name" autocomplete="off">
+              <label class="visually-hidden" for="new-venue-category">Place type</label>
+              <select id="new-venue-category">
+                <option>Bars &amp; lounges</option>
+                <option>Dining rooms &amp; casual dining</option>
+                <option>Specialty dining &amp; experiences</option>
+                <option>Cafés &amp; treats</option>
+                <option>Other places</option>
+              </select>
+              <button class="small-button" id="save-new-venue" type="button">Add place</button>
+              <button class="cancel-button" id="cancel-venue-add" type="button" aria-label="Cancel adding a place">Cancel</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="drink-search">What did you order?</label>
+            <input id="drink-search" class="search-input" type="search" placeholder="Search drinks" autocomplete="off">
+            <select id="drink-select" name="drink" required aria-label="Choose a drink">
+              <option value="">Choose a drink</option>
+            </select>
+            <button class="text-button" id="toggle-drink-add" type="button">＋ Add a drink</button>
+            <div class="quick-add quick-add--drink" id="drink-quick-add" hidden>
+              <label class="visually-hidden" for="new-drink-name">New drink name</label>
+              <input id="new-drink-name" type="text" maxlength="60" placeholder="Drink name" autocomplete="off">
+              <label class="visually-hidden" for="new-drink-category">Drink type</label>
+              <select id="new-drink-category">
+                <option>Cocktails</option>
+                <option>Beer &amp; cider</option>
+                <option>Wine &amp; sparkling</option>
+                <option>Spirits</option>
+                <option>Zero-proof cocktails</option>
+                <option>Soft drinks &amp; juice</option>
+                <option>Coffee &amp; tea</option>
+                <option>Other drinks</option>
+              </select>
+              <label class="visually-hidden" for="new-drink-price">Estimated drink price in USD</label>
+              <div class="price-input-wrap quick-price">
+                <span aria-hidden="true">$</span>
+                <input id="new-drink-price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" aria-label="Estimated drink price in USD">
+              </div>
+              <label class="check-row quick-check" for="new-drink-nonalcoholic">
+                <input id="new-drink-nonalcoholic" type="checkbox">
+                <span>Non-alcoholic</span>
+              </label>
+              <button class="small-button" id="save-new-drink" type="button">Add drink</button>
+              <button class="cancel-button" id="cancel-drink-add" type="button" aria-label="Cancel adding a drink">Cancel</button>
+              <p class="quick-add-hint">The price starts as an estimate; you can adjust it.</p>
+            </div>
+          </div>
+
+          <div class="field price-field">
+            <label for="price-input">Price <span class="optional">(USD)</span></label>
+            <div class="price-input-wrap">
+              <span aria-hidden="true">$</span>
+              <input id="price-input" name="price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" placeholder="0.00">
+            </div>
+            <p class="field-hint" id="price-hint">An estimated price will be filled in when you choose a drink.</p>
+            <label class="check-row update-price-row" id="update-price-row" for="update-menu-price" hidden>
+              <input id="update-menu-price" type="checkbox">
+              <span>Use this as the drink's new default price</span>
+            </label>
+          </div>
+
+          <label class="check-row nonalcoholic-row" for="nonalcoholic-input">
+            <input id="nonalcoholic-input" type="checkbox">
+            <span>
+              <strong>Non-alcoholic</strong>
+              <small>Mark this sip as alcohol-free</small>
+            </span>
+            <span class="check-decoration" aria-hidden="true">🌿</span>
+          </label>
+
+          <div class="field notes-field">
+            <label for="notes-input">A note for later <span class="optional">(optional)</span></label>
+            <textarea id="notes-input" name="notes" rows="2" maxlength="280" placeholder="Favorite flavor? Who were you with?"></textarea>
+          </div>
+
+          <div class="dialog-actions">
+            <button class="danger-button" id="delete-entry" type="button" hidden>Delete</button>
+            <span class="action-spacer"></span>
+            <button class="secondary-button" id="cancel-dialog" type="button">Cancel</button>
+            <button class="primary-button submit-button" id="submit-entry" type="submit">Log drink</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
     <script type="module" src="./src/app.js"></script>
   </body>
 </html>

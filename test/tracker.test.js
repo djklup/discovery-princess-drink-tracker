@@ -2,81 +2,144 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  addCatalogItem,
+  addDrink,
   addEntry,
+  addVenue,
   createEmptyState,
+  findDrink,
   getNewestEntries,
   getSummary,
+  normalizeState,
   removeEntry,
+  updateDrinkPrice,
+  updateEntry,
 } from "../src/tracker.js";
 
-test("summarizes logged drinks by unique drink and venue, and adds known prices", () => {
-  let state = createEmptyState();
-  state = addCatalogItem(state, "venues", "The Wake");
-  state = addCatalogItem(state, "venues", "Good Spirits");
-  state = addCatalogItem(state, "drinks", "Mango Mojito");
-  state = addCatalogItem(state, "drinks", "Sea Breeze");
+const defaults = {
+  venues: [{ name: "The Wake", category: "Dining" }],
+  drinks: [
+    {
+      name: "Mojito",
+      category: "Cocktails",
+      priceCents: 1500,
+      priceIsEstimate: true,
+      isNonAlcoholic: false,
+    },
+  ],
+};
+
+test("migrates older string catalogs and entries without dropping saved details", () => {
+  const state = normalizeState(
+    {
+      venues: ["The Wake", "Good Spirits"],
+      drinks: ["Mojito", "Sea Breeze"],
+      entries: [
+        {
+          id: "legacy",
+          venue: "The Wake",
+          drink: "Mojito",
+          priceCents: 1250,
+          createdAt: "2026-12-28T18:00:00.000Z",
+        },
+      ],
+    },
+    defaults,
+  );
+
+  assert.equal(state.venues.length, 2);
+  assert.equal(state.venues[0].category, "Dining");
+  assert.equal(findDrink(state, "Mojito").priceCents, 1500);
+  assert.equal(findDrink(state, "Sea Breeze").priceCents, null);
+  assert.deepEqual(state.entries[0], {
+    id: "legacy",
+    venue: "The Wake",
+    drink: "Mojito",
+    priceCents: 1250,
+    createdAt: "2026-12-28T18:00:00.000Z",
+    priceIsEstimate: false,
+    isNonAlcoholic: false,
+    notes: "",
+  });
+});
+
+test("tracks estimated and receipt prices, non-alcoholic drinks, and notes", () => {
+  let state = normalizeState(createEmptyState(), defaults);
   state = addEntry(state, {
     id: "first",
     venue: "The Wake",
-    drink: "Mango Mojito",
-    priceCents: 1250,
-    createdAt: "2026-12-28T18:00:00.000Z",
+    drink: "Mojito",
+    priceCents: 1500,
+    priceIsEstimate: true,
+    notes: "Extra mint",
   });
   state = addEntry(state, {
     id: "second",
     venue: "The Wake",
-    drink: "Mango Mojito",
-    priceCents: null,
-    createdAt: "2026-12-28T19:00:00.000Z",
-  });
-  state = addEntry(state, {
-    id: "third",
-    venue: "Good Spirits",
-    drink: "Sea Breeze",
+    drink: "Mojito",
     priceCents: 900,
-    createdAt: "2026-12-28T20:00:00.000Z",
+    isNonAlcoholic: true,
   });
 
   assert.deepEqual(getSummary(state), {
-    drinkCount: 3,
-    differentDrinks: 2,
-    differentVenues: 2,
-    spendCents: 2150,
+    drinkCount: 2,
+    differentDrinks: 1,
+    differentVenues: 1,
+    nonAlcoholicCount: 1,
+    spendCents: 2400,
+    estimatedSpendCents: 1500,
   });
-  assert.deepEqual(getNewestEntries(state).map((entry) => entry.id), [
-    "third",
-    "second",
-    "first",
-  ]);
+  assert.equal(state.entries[0].notes, "Extra mint");
+  assert.equal(state.entries[0].priceIsEstimate, true);
+  assert.equal(state.entries[1].isNonAlcoholic, true);
 });
 
-test("catalog additions trim names and avoid case-insensitive duplicates", () => {
-  const state = addCatalogItem(createEmptyState(), "drinks", "  Sea Breeze  ");
-  const duplicate = addCatalogItem(state, "drinks", "sea breeze");
+test("adds catalog items without case-insensitive duplicates and can update prices", () => {
+  let state = normalizeState(createEmptyState(), defaults);
+  state = addVenue(state, "  Pool Bar  ", "Bars & lounges");
+  state = addDrink(state, {
+    name: "  Sea Breeze  ",
+    category: "Cocktails",
+    priceCents: 1400,
+    priceIsEstimate: true,
+    isNonAlcoholic: false,
+  });
+  const duplicate = addDrink(state, {
+    name: "sea breeze",
+    category: "Cocktails",
+    priceCents: 1200,
+    priceIsEstimate: true,
+    isNonAlcoholic: false,
+  });
+  const repriced = updateDrinkPrice(state, "Sea Breeze", 1650);
 
-  assert.deepEqual(state.drinks, ["Sea Breeze"]);
   assert.equal(duplicate, state);
+  assert.equal(state.drinks.length, 2);
+  assert.equal(findDrink(repriced, "sea breeze").priceCents, 1650);
+  assert.equal(findDrink(repriced, "sea breeze").priceIsEstimate, false);
 });
 
-test("removing a drink updates the summary without changing the prior state", () => {
-  let state = addCatalogItem(createEmptyState(), "venues", "The Wake");
-  state = addCatalogItem(state, "drinks", "Lemonade");
+test("edits and removes entries without mutating prior state", () => {
+  let state = normalizeState(createEmptyState(), defaults);
   state = addEntry(state, {
     id: "sip-1",
     venue: "The Wake",
-    drink: "Lemonade",
-    priceCents: 500,
+    drink: "Mojito",
+    priceCents: 1500,
     createdAt: "2026-12-28T18:00:00.000Z",
   });
-
-  const remaining = removeEntry(state, "sip-1");
-
-  assert.equal(state.entries.length, 1);
-  assert.deepEqual(getSummary(remaining), {
-    drinkCount: 0,
-    differentDrinks: 0,
-    differentVenues: 0,
-    spendCents: 0,
+  const edited = updateEntry(state, "sip-1", {
+    priceCents: 1200,
+    priceIsEstimate: false,
+    isNonAlcoholic: true,
+    notes: "No rum",
   });
+  const removed = removeEntry(edited, "sip-1");
+
+  assert.equal(state.entries[0].priceCents, 1500);
+  assert.equal(edited.entries[0].priceCents, 1200);
+  assert.equal(edited.entries[0].isNonAlcoholic, true);
+  assert.equal(edited.entries[0].notes, "No rum");
+  assert.equal(removed.entries.length, 0);
+  assert.equal(getSummary(removed).spendCents, 0);
+  assert.deepEqual(getNewestEntries(edited).map((entry) => entry.id), ["sip-1"]);
 });
