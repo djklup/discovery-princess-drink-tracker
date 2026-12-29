@@ -1,0 +1,18 @@
+{
+  "name": "Sip Deck — Discovery Princess drink tracker",
+  "short_name": "Sip Deck",
+  "description": "A cheerful, offline-friendly drink diary for your Discovery Princess trip.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5fbff",
+  "theme_color": "#f5fbff",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

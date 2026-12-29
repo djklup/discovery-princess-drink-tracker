@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5fbff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Sip Deck">
+    <title>Sip Deck — Discovery Princess drink tracker</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/icon.svg">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="masthead">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <p class="eyebrow">YOUR DISCOVERY PRINCESS DRINK DIARY</p>
+        <h1>Sip Deck<span class="title-wave" aria-hidden="true">〰</span></h1>
+        <p class="intro">A little log for all your lovely little sips.</p>
+      </header>
+
+      <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+
+      <section class="stats-grid" aria-label="Your drink summary">
+        <article class="stat-card stat-card--coral">
+          <span class="stat-icon" aria-hidden="true">🥂</span>
+          <p class="stat-number" id="drinks-total">0</p>
+          <p class="stat-label">Drinks logged</p>
+        </article>
+        <article class="stat-card stat-card--blue">
+          <span class="stat-icon" aria-hidden="true">🍹</span>
+          <p class="stat-number" id="different-drinks">0</p>
+          <p class="stat-label">Different drinks tried</p>
+        </article>
+        <article class="stat-card stat-card--gold">
+          <span class="stat-icon" aria-hidden="true">⚓</span>
+          <p class="stat-number" id="different-venues">0</p>
+          <p class="stat-label">Places visited</p>
+        </article>
+        <article class="stat-card stat-card--mint">
+          <span class="stat-icon" aria-hidden="true">$</span>
+          <p class="stat-number" id="spend-total">$0.00</p>
+          <p class="stat-label">Tracked spend (USD)</p>
+        </article>
+      </section>
+
+      <section class="panel log-panel" aria-labelledby="log-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">THE GOOD STUFF</p>
+            <h2 id="log-title">Log a drink</h2>
+          </div>
+          <span class="heading-sparkle" aria-hidden="true">✷</span>
+        </div>
+        <p class="section-note">A couple of taps, then back to the fun.</p>
+
+        <form id="log-form">
+          <div class="field">
+            <label for="venue-select">Where are you?</label>
+            <select id="venue-select" name="venue" required>
+              <option value="">Choose a bar or restaurant</option>
+            </select>
+            <button class="text-button" id="toggle-venue-form" type="button">＋ Add a place</button>
+            <div class="quick-add" id="venue-form" hidden>
+              <label class="visually-hidden" for="venue-name">New bar or restaurant name</label>
+              <input id="venue-name" type="text" maxlength="60" placeholder="e.g. The Wake" autocomplete="off">
+              <button class="small-button" id="save-venue" type="button">Add place</button>
+              <button class="cancel-button" id="cancel-venue" type="button" aria-label="Cancel adding a place">Cancel</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="drink-select">What did you order?</label>
+            <select id="drink-select" name="drink" required>
+              <option value="">Choose a drink</option>
+            </select>
+            <button class="text-button" id="toggle-drink-form" type="button">＋ Add a drink</button>
+            <div class="quick-add" id="drink-form" hidden>
+              <label class="visually-hidden" for="drink-name">New drink name</label>
+              <input id="drink-name" type="text" maxlength="60" placeholder="e.g. Pineapple daiquiri" autocomplete="off">
+              <button class="small-button" id="save-drink" type="button">Add drink</button>
+              <button class="cancel-button" id="cancel-drink" type="button" aria-label="Cancel adding a drink">Cancel</button>
+            </div>
+          </div>
+
+          <div class="field price-field">
+            <label for="price-input">Price <span class="optional">(optional, USD)</span></label>
+            <div class="price-input-wrap">
+              <span aria-hidden="true">$</span>
+              <input id="price-input" name="price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" placeholder="0.00">
+            </div>
+          </div>
+
+          <button class="primary-button" type="submit">
+            <span aria-hidden="true">＋</span> Add to my log
+          </button>
+        </form>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="history-title">
+        <div class="section-heading history-heading">
+          <div>
+            <p class="eyebrow">LITTLE MOMENTS, SAVED</p>
+            <h2 id="history-title">Your drink log</h2>
+          </div>
+          <span class="entry-count" id="entry-count">0</span>
+        </div>
+        <p class="empty-state" id="empty-state">
+          Your log is ready when you are. Add a place and a drink to save your first sip.
+        </p>
+        <ul class="drink-list" id="drink-list" aria-label="Logged drinks"></ul>
+      </section>
+
+      <footer class="app-footer">
+        <span aria-hidden="true">☼</span>
+        <p>Your log stays on this device and works offline.</p>
+        <p class="install-hint">On iPhone: open in Safari, tap Share, then <strong>Add to Home Screen</strong>.</p>
+      </footer>
+    </main>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
