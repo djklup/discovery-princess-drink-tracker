@@ -85,6 +85,10 @@
         <span>Log a drink</span>
         <span class="button-cheers" aria-hidden="true">🥂</span>
       </button>
+      <button class="manage-menu-button" id="open-menu-manager" type="button">
+        <span aria-hidden="true">⚙</span>
+        Manage places, drinks &amp; prices
+      </button>
 
       <section class="panel history-panel" aria-labelledby="history-title">
         <div class="section-heading history-heading">
@@ -108,7 +112,7 @@
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
         <button class="app-info-button" id="open-app-info" type="button">
-          Sip Deck <span id="app-version">v0.4</span> · Add to Home Screen
+          Sip Deck <span id="app-version">v0.5</span> · Add to Home Screen
         </button>
       </footer>
     </main>
@@ -168,6 +172,7 @@
                 <option>Zero-proof cocktails</option>
                 <option>Soft drinks &amp; juice</option>
                 <option>Coffee &amp; tea</option>
+                <option>Other drinks</option>
                 <option>Other drinks</option>
               </select>
               <label class="visually-hidden" for="new-drink-price">Estimated drink price in USD</label>
@@ -247,7 +252,7 @@
           </div>
           <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information">×</button>
         </header>
-        <p class="about-version">App version <strong id="app-info-version">v0.4</strong></p>
+        <p class="about-version">App version <strong id="app-info-version">v0.5</strong></p>
         <section class="install-instructions" aria-labelledby="ios-install-title">
           <h3 id="ios-install-title">iPhone or iPad</h3>
           <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>
@@ -257,6 +262,85 @@
           <p>Open this page in Chrome, tap <strong>⋮</strong>, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
         </section>
         <p class="about-data-note">Use the same browser on the same device to keep seeing the same log. Your entries stay on that device.</p>
+      </div>
+    </dialog>
+
+    <dialog class="drink-dialog manager-dialog" id="menu-manager-dialog" aria-labelledby="menu-manager-title">
+      <div class="dialog-card manager-card">
+        <div class="dialog-handle" aria-hidden="true"></div>
+        <header class="dialog-heading">
+          <div>
+            <p class="eyebrow">YOUR PERSONAL MENU</p>
+            <h2 id="menu-manager-title">Manage places &amp; drinks</h2>
+          </div>
+          <button class="icon-button" id="close-menu-manager" type="button" aria-label="Close menu manager">×</button>
+        </header>
+
+        <div class="manager-tabs" role="group" aria-label="Choose what to manage">
+          <button class="category-tab" id="manage-places-tab" type="button" aria-pressed="true">Places</button>
+          <button class="category-tab" id="manage-drinks-tab" type="button" aria-pressed="false">Drinks &amp; prices</button>
+        </div>
+
+        <section id="manager-places-panel" aria-labelledby="manage-places-tab">
+          <form class="manager-add-form" id="manager-venue-form">
+            <h3>Add a place</h3>
+            <div class="manager-form-grid">
+              <label class="visually-hidden" for="manager-venue-name">Place name</label>
+              <input id="manager-venue-name" type="text" maxlength="60" placeholder="Bar or restaurant name" required>
+              <label class="visually-hidden" for="manager-venue-category">Place type</label>
+              <select id="manager-venue-category">
+                <option>Bars &amp; lounges</option>
+                <option>Dining rooms &amp; casual dining</option>
+                <option>Specialty dining &amp; experiences</option>
+                <option>Cafés &amp; treats</option>
+                <option>Other places</option>
+              </select>
+              <button class="small-button" type="submit">Add place</button>
+            </div>
+          </form>
+          <label class="manager-search-label" for="manager-venue-search">Your places <span id="manager-venue-count"></span></label>
+          <input class="search-input manager-search" id="manager-venue-search" type="search" placeholder="Filter places" autocomplete="off">
+          <ul class="manager-list" id="manager-venue-list" aria-label="Saved places"></ul>
+        </section>
+
+        <section id="manager-drinks-panel" aria-labelledby="manage-drinks-tab" hidden>
+          <form class="manager-add-form" id="manager-drink-form">
+            <h3>Add a drink</h3>
+            <div class="manager-form-grid">
+              <label class="visually-hidden" for="manager-drink-name">Drink name</label>
+              <input id="manager-drink-name" type="text" maxlength="60" placeholder="Drink name" required>
+              <label class="visually-hidden" for="manager-drink-category">Drink type</label>
+              <select id="manager-drink-category">
+                <option>Cocktails</option>
+                <option>Beer &amp; cider</option>
+                <option>Wine &amp; sparkling</option>
+                <option>Spirits</option>
+                <option>Zero-proof cocktails</option>
+                <option>Soft drinks &amp; juice</option>
+                <option>Coffee &amp; tea</option>
+                <option>Other drinks</option>
+              </select>
+              <label class="visually-hidden" for="manager-drink-price">Estimated menu value in USD</label>
+              <div class="price-input-wrap manager-new-price">
+                <span aria-hidden="true">$</span>
+                <input id="manager-drink-price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" required>
+              </div>
+              <label class="check-row manager-zero-proof" for="manager-drink-nonalcoholic">
+                <input id="manager-drink-nonalcoholic" type="checkbox">
+                <span>Non-alcoholic</span>
+              </label>
+              <button class="small-button" type="submit">Add drink</button>
+            </div>
+            <p class="manager-hint">New drink values start as estimates. You can update them below.</p>
+          </form>
+
+          <p class="manager-value-note">Changing a default value affects future logs; existing drinks in your log stay as they were.</p>
+          <div class="category-tabs manager-drink-tabs" id="manager-drink-tabs" role="group" aria-label="Filter menu drinks by category"></div>
+          <label class="visually-hidden" for="manager-drink-search">Filter saved drinks</label>
+          <input class="search-input manager-search" id="manager-drink-search" type="search" placeholder="Find a drink" autocomplete="off">
+          <p class="manager-list-count" id="manager-drink-count" aria-live="polite"></p>
+          <ul class="manager-list manager-drink-list" id="manager-drink-list" aria-label="Saved drinks and menu values"></ul>
+        </section>
       </div>
     </dialog>
 

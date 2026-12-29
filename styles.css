@@ -345,10 +345,36 @@ h2 {
 
 .log-button {
   min-height: 56px;
-  margin-bottom: 15px;
+  margin-bottom: 8px;
   border-radius: 16px;
   font-size: 15px;
   box-shadow: 0 8px 18px rgb(225 126 111 / 24%);
+}
+
+.manage-menu-button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 15px;
+  border: 1px solid #dce9ef;
+  border-radius: 13px;
+  background: #fff;
+  color: #527c91;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.manage-menu-button span {
+  color: #81aabc;
+  font-size: 16px;
+}
+
+.manage-menu-button:active {
+  background: #f1f8fb;
 }
 
 .button-plus {
@@ -635,6 +661,211 @@ h2 {
   border-radius: 23px 23px 0 0;
   background: #fff;
   box-shadow: 0 -12px 36px rgb(30 55 75 / 14%);
+}
+
+.manager-card .dialog-heading {
+  margin-bottom: 14px;
+}
+
+.manager-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.manager-tabs .category-tab {
+  min-height: 40px;
+  flex: 1;
+  font-size: 12px;
+}
+
+.manager-add-form {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #e8f0f5;
+  border-radius: 14px;
+  background: #f8fbfd;
+}
+
+.manager-add-form h3 {
+  margin: 0 0 9px;
+  color: #405366;
+  font-size: 12px;
+}
+
+.manager-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.manager-form-grid > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid #e0e9ef;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.manager-form-grid > input:focus {
+  border-color: #84b8cf;
+  outline: 3px solid rgb(132 184 207 / 18%);
+}
+
+#manager-venue-name,
+#manager-drink-name {
+  grid-column: 1 / -1;
+}
+
+.manager-form-grid > .small-button {
+  width: 100%;
+  min-height: 42px;
+}
+
+.manager-new-price {
+  min-height: 42px;
+  background: #fff;
+}
+
+.manager-zero-proof {
+  min-height: 42px;
+  padding-left: 3px;
+  font-size: 11px;
+}
+
+.manager-hint {
+  margin: 8px 0 0;
+  color: #8998a5;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.manager-value-note {
+  margin: 0 1px 12px;
+  color: #748697;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.manager-search-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 2px 6px;
+  color: #405366;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.manager-search-label span,
+.manager-list-count {
+  color: #8998a5;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.manager-search {
+  margin-bottom: 5px;
+}
+
+.manager-drink-tabs {
+  margin-bottom: 4px;
+}
+
+.manager-list-count {
+  margin: 0 2px 5px;
+}
+
+.manager-list {
+  max-height: 28dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e6eef3;
+  border-radius: 13px;
+  background: #fff;
+  list-style: none;
+}
+
+.manager-row {
+  display: flex;
+  min-height: 55px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eff3f6;
+}
+
+.manager-row:last-child {
+  border-bottom: 0;
+}
+
+.manager-item-name,
+.manager-item-detail {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manager-item-name {
+  color: #31485b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.manager-item-detail {
+  margin-top: 3px;
+  color: #8998a5;
+  font-size: 10px;
+}
+
+.manager-drink-row {
+  align-items: center;
+}
+
+.manager-drink-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.manager-price-edit {
+  display: grid;
+  width: 145px;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.manager-price-edit .price-input-wrap {
+  min-height: 37px;
+  gap: 4px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.manager-price-edit .price-input-wrap input {
+  height: 35px;
+  font-size: 12px;
+}
+
+.manager-price-edit .small-button {
+  min-height: 37px;
+  padding: 0 9px;
+}
+
+.manager-empty {
+  padding: 15px 12px;
+  color: #8998a5;
+  font-size: 11px;
+  text-align: center;
 }
 
 .dialog-handle {

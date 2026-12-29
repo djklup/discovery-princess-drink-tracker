@@ -2,9 +2,9 @@
 
 A mobile-friendly drink diary for a Discovery Princess trip. The home screen summarizes drinks logged, unique drinks and venues, non-alcoholic drinks, unfinished drinks, estimated menu value, and average drinks per day since the first log. Logs are grouped by day; expand a day to see its drinks and daily value.
 
-Use the popup to log or edit a drink, find choices by typing or browsing category tabs, record the actual date and time, mark a drink non-alcoholic or unfinished, and add a note. Entries can also be deleted. The home-screen About button shows the deployed version (`v0.n`, where `n` is the repository's commit count) and installation steps for iOS and Android.
+Use the popup to log or edit a drink, find choices by typing or browsing category tabs, record the actual date and time, mark a drink non-alcoholic or unfinished, and add a note. Entries can also be deleted. The home-screen menu manager lets you add places and drinks, filter the saved lists, and update a drink's default menu value. A changed default applies to future logs; it does not rewrite values already saved in the history. The home-screen About button shows the deployed version (`v0.n`, where `n` is the repository's commit count) and installation steps for iOS and Android.
 
-Drink Value represents the estimated menu value of logged drinks, not out-of-pocket spending. The app starts with a broad, editable catalog of Discovery Princess venues and common shipboard drinks. Catalog prices are approximate USD estimates, not official or exhaustive menu prices; availability and prices vary. Add custom places and drinks, and change a drink's saved default value from its log form.
+Drink Value represents the estimated menu value of logged drinks, not out-of-pocket spending. The app starts with a broad, editable catalog of Discovery Princess venues and common shipboard drinks. Catalog prices are approximate USD estimates, not official or exhaustive menu prices; availability and prices vary. Add custom places and drinks, and change a drink's saved default value from the menu manager or its log form.
 
 ## Run locally
 

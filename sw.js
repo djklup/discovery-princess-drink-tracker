@@ -1,4 +1,4 @@
-const CACHE_NAME = "sip-deck-shell-v6";
+const CACHE_NAME = "sip-deck-shell-v7";
 const APP_FILES = [
   "./",
   "./index.html",
