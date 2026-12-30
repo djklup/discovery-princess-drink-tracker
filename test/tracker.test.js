@@ -12,6 +12,7 @@ import {
   getSummary,
   normalizeState,
   removeEntry,
+  setSpecialtyCocktail,
   updateDrinkPrice,
   updateEntry,
 } from "../src/tracker.js";
@@ -148,6 +149,39 @@ test("counts unique specialty cocktails tried from the seeded catalog", () => {
 
   assert.equal(getSummary(state).specialtyCocktailsTried, 1);
   assert.equal(getSummary(state).specialtyCocktailCount, 1);
+});
+
+test("removes a drink from the hunt without deleting its catalog or log data", () => {
+  const specialtyDefaults = {
+    venues: defaults.venues,
+    drinks: [
+      {
+        ...defaults.drinks[0],
+        name: "Royal Bellini",
+        isSpecialtyCocktail: true,
+        specialtyVenue: "Bellini's",
+      },
+    ],
+  };
+  let state = normalizeState(createEmptyState(), specialtyDefaults);
+  state = addEntry(state, {
+    id: "royal-bellini",
+    venue: "The Wake",
+    drink: "Royal Bellini",
+  });
+
+  const removed = setSpecialtyCocktail(state, "Royal Bellini", false);
+  const reopened = normalizeState(JSON.parse(JSON.stringify(removed)), specialtyDefaults);
+
+  assert.equal(findDrink(reopened, "Royal Bellini").isSpecialtyCocktail, false);
+  assert.equal(reopened.entries.length, 1);
+  assert.equal(reopened.entries[0].drink, "Royal Bellini");
+  assert.equal(getSummary(reopened).specialtyCocktailsTried, 0);
+  assert.equal(getSummary(reopened).specialtyCocktailCount, 0);
+
+  const restored = setSpecialtyCocktail(reopened, "Royal Bellini", true);
+  assert.equal(getSummary(restored).specialtyCocktailsTried, 1);
+  assert.equal(getSummary(restored).specialtyCocktailCount, 1);
 });
 
 test("rejects ratings outside the supported optional scale", () => {

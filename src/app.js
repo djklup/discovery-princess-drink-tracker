@@ -15,6 +15,7 @@ import {
   getSummary,
   normalizeState,
   removeEntry,
+  setSpecialtyCocktail,
   updateDrinkPrice,
   updateEntry,
 } from "./tracker.js";
@@ -58,8 +59,10 @@ const elements = {
   managerDialog: document.querySelector("#menu-manager-dialog"),
   managerPlacesTab: document.querySelector("#manage-places-tab"),
   managerDrinksTab: document.querySelector("#manage-drinks-tab"),
+  managerHuntTab: document.querySelector("#manage-hunt-tab"),
   managerPlacesPanel: document.querySelector("#manager-places-panel"),
   managerDrinksPanel: document.querySelector("#manager-drinks-panel"),
+  managerHuntPanel: document.querySelector("#manager-hunt-panel"),
   managerVenueForm: document.querySelector("#manager-venue-form"),
   managerVenueName: document.querySelector("#manager-venue-name"),
   managerVenueCategory: document.querySelector("#manager-venue-category"),
@@ -75,6 +78,12 @@ const elements = {
   managerDrinkSearch: document.querySelector("#manager-drink-search"),
   managerDrinkList: document.querySelector("#manager-drink-list"),
   managerDrinkCount: document.querySelector("#manager-drink-count"),
+  managerHuntForm: document.querySelector("#manager-hunt-form"),
+  managerHuntName: document.querySelector("#manager-hunt-name"),
+  managerHuntVenue: document.querySelector("#manager-hunt-venue"),
+  managerHuntSearch: document.querySelector("#manager-hunt-search"),
+  managerHuntList: document.querySelector("#manager-hunt-list"),
+  managerHuntCount: document.querySelector("#manager-hunt-count"),
 };
 
 let state;
@@ -165,7 +174,7 @@ elements.drinkTabs.addEventListener("click", (event) => {
   if (
     selected &&
     activeDrinkCategory !== "All" &&
-    (activeDrinkCategory === "Specialty cocktails"
+    (activeDrinkCategory === "Cocktail hunt"
       ? !selected.isSpecialtyCocktail
       : selected.category !== activeDrinkCategory)
   ) {
@@ -216,6 +225,7 @@ elements.managerDialog.addEventListener("click", (event) => {
 });
 elements.managerPlacesTab.addEventListener("click", () => setManagerTab("places"));
 elements.managerDrinksTab.addEventListener("click", () => setManagerTab("drinks"));
+elements.managerHuntTab.addEventListener("click", () => setManagerTab("hunt"));
 elements.managerVenueForm.addEventListener("submit", saveManagerVenue);
 elements.managerVenueSearch.addEventListener("input", renderManagerVenues);
 elements.managerDrinkForm.addEventListener("submit", saveManagerDrink);
@@ -234,6 +244,9 @@ elements.managerDrinkTabs.addEventListener("click", (event) => {
 });
 elements.managerDrinkSearch.addEventListener("input", renderManagerDrinks);
 elements.managerDrinkList.addEventListener("click", saveManagerDrinkPrice);
+elements.managerHuntForm.addEventListener("submit", saveManagerHuntDrink);
+elements.managerHuntSearch.addEventListener("input", renderManagerHunt);
+elements.managerHuntList.addEventListener("click", removeManagerHuntDrink);
 
 document.querySelector("#open-app-info").addEventListener("click", () => {
   openAppDialog(elements.infoDialog);
@@ -557,7 +570,7 @@ function render() {
   document.querySelector("#open-log").disabled = !canSave;
   document.querySelector("#open-menu-manager").disabled = !canSave;
   for (const control of elements.managerDialog.querySelectorAll(
-    ".manager-add-form input, .manager-add-form select, .manager-add-form button, #manager-venue-search, #manager-drink-search, #manager-drink-list input, #manager-drink-list button",
+    ".manager-add-form input, .manager-add-form select, .manager-add-form button, #manager-venue-search, #manager-drink-search, #manager-drink-list input, #manager-drink-list button, #manager-hunt-search, #manager-hunt-list button",
   )) {
     control.disabled = !canSave;
   }
@@ -579,10 +592,14 @@ function closeMenuManager() {
 function setManagerTab(tab) {
   activeManagerTab = tab;
   const showPlaces = tab === "places";
+  const showDrinks = tab === "drinks";
+  const showHunt = tab === "hunt";
   elements.managerPlacesTab.setAttribute("aria-pressed", String(showPlaces));
-  elements.managerDrinksTab.setAttribute("aria-pressed", String(!showPlaces));
+  elements.managerDrinksTab.setAttribute("aria-pressed", String(showDrinks));
+  elements.managerHuntTab.setAttribute("aria-pressed", String(showHunt));
   elements.managerPlacesPanel.hidden = !showPlaces;
-  elements.managerDrinksPanel.hidden = showPlaces;
+  elements.managerDrinksPanel.hidden = !showDrinks;
+  elements.managerHuntPanel.hidden = !showHunt;
   renderManagerLists();
 }
 
@@ -590,6 +607,7 @@ function renderManagerLists() {
   renderManagerVenues();
   renderManagerDrinkTabs();
   renderManagerDrinks();
+  renderManagerHunt();
 }
 
 function renderManagerVenues() {
@@ -716,6 +734,50 @@ function renderManagerDrinks() {
   }
 }
 
+function renderManagerHunt() {
+  const query = elements.managerHuntSearch.value.trim().toLocaleLowerCase();
+  const huntDrinks = state.drinks.filter((drink) => drink.isSpecialtyCocktail);
+  const matches = huntDrinks.filter((drink) =>
+    `${drink.name} ${drink.specialtyVenue}`.toLocaleLowerCase().includes(query),
+  );
+  elements.managerHuntCount.textContent =
+    `(${huntDrinks.length} ${huntDrinks.length === 1 ? "item" : "items"})`;
+  elements.managerHuntList.replaceChildren();
+
+  if (matches.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "manager-empty";
+    empty.textContent = query
+      ? "No hunt items match that filter."
+      : "Your cocktail hunt is empty. Add a drink above to start one.";
+    elements.managerHuntList.append(empty);
+    return;
+  }
+
+  for (const drink of matches) {
+    const row = document.createElement("li");
+    row.className = "manager-row manager-hunt-row";
+    const details = document.createElement("div");
+    details.className = "manager-drink-details";
+    const name = document.createElement("span");
+    name.className = "manager-item-name";
+    name.textContent = drink.name;
+    const venue = document.createElement("span");
+    venue.className = "manager-item-detail";
+    venue.textContent = drink.specialtyVenue || "No menu source noted";
+    details.append(name, venue);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "small-button manager-hunt-remove";
+    remove.dataset.removeHuntDrink = drink.name;
+    remove.textContent = "Remove";
+    remove.disabled = !canSave;
+    row.append(details, remove);
+    elements.managerHuntList.append(row);
+  }
+}
+
 function renderDrinkCategoryOptions() {
   const categories = [...DRINK_CATEGORIES, "Other drinks"];
   elements.newDrinkCategory.replaceChildren(
@@ -727,7 +789,7 @@ function renderDrinkTabs() {
   const categories = [
     "All",
     ...DRINK_CATEGORIES.slice(0, 1),
-    "Specialty cocktails",
+    "Cocktail hunt",
     ...DRINK_CATEGORIES.slice(1),
     "Other drinks",
   ];
@@ -774,7 +836,7 @@ function renderDrinkOptions() {
     items: state.drinks.filter(
       (item) =>
         activeDrinkCategory === "All" ||
-        (activeDrinkCategory === "Specialty cocktails"
+        (activeDrinkCategory === "Cocktail hunt"
           ? item.isSpecialtyCocktail
           : item.category === activeDrinkCategory),
     ),
@@ -789,7 +851,7 @@ function renderDrinkOptions() {
         item.priceCents === null ? "" : ` · ${formatPrice(item.priceCents)}`;
       const estimate = item.priceIsEstimate ? " estimate" : "";
       const specialty = item.isSpecialtyCocktail
-        ? `Specialty · ${item.specialtyVenue}`
+        ? `Cocktail hunt · ${item.specialtyVenue}`
         : item.category;
       return `${specialty}${price}${estimate}`;
     },
@@ -1048,7 +1110,7 @@ function renderEntry(entry) {
   if (findDrink(state, entry.drink)?.isSpecialtyCocktail) {
     const badge = document.createElement("span");
     badge.className = "specialty-tag";
-    badge.textContent = "SIGNATURE";
+    badge.textContent = "HUNT";
     title.append(badge);
   }
   if (entry.isNonAlcoholic) {
@@ -1262,6 +1324,58 @@ function saveManagerDrink(event) {
     managerDrinkPriceTouched = false;
     updateManagerDrinkSuggestion();
     showNotice(`${name} added to your drinks.`, "success");
+  }
+}
+
+function saveManagerHuntDrink(event) {
+  event.preventDefault();
+  const name = elements.managerHuntName.value.trim();
+  const venue = elements.managerHuntVenue.value.trim();
+  if (!canSave || !elements.managerHuntForm.reportValidity()) {
+    return;
+  }
+
+  const existing = findDrink(state, name);
+  if (existing?.isSpecialtyCocktail && !venue) {
+    showNotice(`${existing.name} is already in your cocktail hunt.`, "error");
+    return;
+  }
+
+  const nextState = existing
+    ? setSpecialtyCocktail(state, existing.name, true, venue)
+    : addDrink(state, {
+        name,
+        category: "Cocktails",
+        priceCents: CATEGORY_ESTIMATES_CENTS.Cocktails,
+        priceIsEstimate: true,
+        isNonAlcoholic: false,
+        isSpecialtyCocktail: true,
+        specialtyVenue: venue || "Added by you",
+      });
+
+  if (commit(nextState)) {
+    elements.managerHuntForm.reset();
+    showNotice(
+      existing?.isSpecialtyCocktail
+        ? `Updated the menu source for ${existing.name}.`
+        : `${name} was added to your cocktail hunt. You can edit its value under Drinks & prices.`,
+      "success",
+    );
+  }
+}
+
+function removeManagerHuntDrink(event) {
+  const button = event.target.closest("[data-remove-hunt-drink]");
+  if (!button || !canSave) {
+    return;
+  }
+
+  const name = button.dataset.removeHuntDrink;
+  if (commit(setSpecialtyCocktail(state, name, false))) {
+    showNotice(
+      `${name} was removed from the hunt. Its drink-menu entry and log history are unchanged.`,
+      "success",
+    );
   }
 }
 

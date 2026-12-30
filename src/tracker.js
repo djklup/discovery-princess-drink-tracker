@@ -116,6 +116,31 @@ export function updateDrinkPrice(state, drinkName, priceCents) {
   };
 }
 
+export function setSpecialtyCocktail(state, drinkName, included, venue) {
+  if (typeof included !== "boolean") {
+    throw new TypeError("Choose whether the drink belongs in the cocktail hunt.");
+  }
+  if (venue !== undefined && typeof venue !== "string") {
+    throw new TypeError("Cocktail hunt venue must be text.");
+  }
+
+  const drink = findDrink(state, drinkName);
+  if (!drink) {
+    throw new TypeError("Choose a saved drink before changing the cocktail hunt.");
+  }
+
+  const specialtyVenue =
+    venue?.trim() || drink.specialtyVenue || (included ? "Added by you" : "");
+  return {
+    ...state,
+    drinks: state.drinks.map((item) =>
+      sameName(item.name, drinkName)
+        ? { ...item, isSpecialtyCocktail: included, specialtyVenue }
+        : item,
+    ),
+  };
+}
+
 export function findDrink(state, name) {
   return state.drinks.find((drink) => sameName(drink.name, name)) ?? null;
 }
@@ -295,9 +320,13 @@ function mergeCatalog(defaultItems, savedItems, normalize) {
     } else if (typeof rawItem !== "string") {
       const existing = result[existingIndex];
       const merged = { ...existing, ...item };
-      if ("isSpecialtyCocktail" in existing || "isSpecialtyCocktail" in item) {
-        merged.isSpecialtyCocktail =
-          existing.isSpecialtyCocktail || item.isSpecialtyCocktail;
+      if ("isSpecialtyCocktail" in existing) {
+        merged.isSpecialtyCocktail = Object.prototype.hasOwnProperty.call(
+          rawItem,
+          "isSpecialtyCocktail",
+        )
+          ? item.isSpecialtyCocktail
+          : existing.isSpecialtyCocktail;
         merged.specialtyVenue = item.specialtyVenue || existing.specialtyVenue;
       }
       result[existingIndex] = merged;

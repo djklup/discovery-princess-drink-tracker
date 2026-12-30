@@ -805,7 +805,9 @@ h2 {
 }
 
 #manager-venue-name,
-#manager-drink-name {
+#manager-drink-name,
+#manager-hunt-name,
+#manager-hunt-venue {
   grid-column: 1 / -1;
 }
 
@@ -915,6 +917,16 @@ h2 {
 
 .manager-drink-row {
   align-items: center;
+}
+
+.manager-hunt-row {
+  align-items: center;
+}
+
+.manager-hunt-remove {
+  min-height: 37px;
+  flex: 0 0 auto;
+  padding: 0 11px;
 }
 
 .manager-drink-details {
