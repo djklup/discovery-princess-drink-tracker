@@ -38,6 +38,8 @@ const elements = {
   updateMenuPrice: document.querySelector("#update-menu-price"),
   nonAlcoholicInput: document.querySelector("#nonalcoholic-input"),
   didNotFinishInput: document.querySelector("#did-not-finish-input"),
+  tasteRating: document.querySelector("#taste-rating"),
+  presentationRating: document.querySelector("#presentation-rating"),
   createdAtInput: document.querySelector("#created-at-input"),
   notesInput: document.querySelector("#notes-input"),
   venueQuickAdd: document.querySelector("#venue-quick-add"),
@@ -88,6 +90,8 @@ let priceIsEstimate = false;
 let priceTouched = false;
 let newDrinkPriceTouched = false;
 let managerDrinkPriceTouched = false;
+let lockedScrollY = null;
+let activeSwipeEntry = null;
 let noticeTimeout;
 
 try {
@@ -161,7 +165,9 @@ elements.drinkTabs.addEventListener("click", (event) => {
   if (
     selected &&
     activeDrinkCategory !== "All" &&
-    selected.category !== activeDrinkCategory
+    (activeDrinkCategory === "Specialty cocktails"
+      ? !selected.isSpecialtyCocktail
+      : selected.category !== activeDrinkCategory)
   ) {
     selectedDrink = "";
     elements.drinkSearch.value = "";
@@ -230,7 +236,7 @@ elements.managerDrinkSearch.addEventListener("input", renderManagerDrinks);
 elements.managerDrinkList.addEventListener("click", saveManagerDrinkPrice);
 
 document.querySelector("#open-app-info").addEventListener("click", () => {
-  elements.infoDialog.showModal();
+  openAppDialog(elements.infoDialog);
 });
 document.querySelector("#close-app-info").addEventListener("click", closeInfoDialog);
 elements.infoDialog.addEventListener("click", (event) => {
@@ -238,6 +244,14 @@ elements.infoDialog.addEventListener("click", (event) => {
     closeInfoDialog();
   }
 });
+
+for (const dialog of [
+  elements.dialog,
+  elements.infoDialog,
+  elements.managerDialog,
+]) {
+  dialog.addEventListener("close", unlockPageScroll);
+}
 
 renderDrinkCategoryOptions();
 renderDrinkTabs();
@@ -269,12 +283,13 @@ function openDrinkDialog(entry = null) {
   activeDrinkCategory = "All";
   renderDrinkTabs();
 
-  const previousVenue = getNewestEntries(state)[0]?.venue ?? "";
-  setSelectedVenue(entry?.venue ?? previousVenue);
+  setSelectedVenue(entry?.venue ?? "");
   setSelectedDrink(entry?.drink ?? "");
   elements.notesInput.value = entry?.notes ?? "";
   elements.nonAlcoholicInput.checked = entry?.isNonAlcoholic ?? false;
   elements.didNotFinishInput.checked = entry?.didNotFinish ?? false;
+  elements.tasteRating.value = entry?.tasteRating ?? "";
+  elements.presentationRating.value = entry?.presentationRating ?? "";
   elements.priceInput.value =
     entry?.priceCents === null || entry?.priceCents === undefined
       ? ""
@@ -301,11 +316,7 @@ function openDrinkDialog(entry = null) {
 
   renderPriceHint();
   renderDefaultPriceChoice();
-  elements.dialog.showModal();
-  requestAnimationFrame(() => {
-    elements.venueSearch.focus();
-    renderVenueOptions();
-  });
+  openAppDialog(elements.dialog);
 }
 
 function closeDrinkDialog() {
@@ -315,12 +326,47 @@ function closeDrinkDialog() {
   editingEntryId = null;
   hideSuggestions(elements.venueSearch, elements.venueOptions);
   hideSuggestions(elements.drinkSearch, elements.drinkOptions);
+  unlockPageScroll();
 }
 
 function closeInfoDialog() {
   if (elements.infoDialog.open) {
     elements.infoDialog.close();
   }
+  unlockPageScroll();
+}
+
+function openAppDialog(dialog) {
+  lockPageScroll();
+  dialog.showModal();
+}
+
+function lockPageScroll() {
+  if (lockedScrollY !== null) {
+    return;
+  }
+  lockedScrollY = window.scrollY;
+  document.body.style.setProperty(
+    "--dialog-scroll-top",
+    `-${lockedScrollY}px`,
+  );
+  document.body.classList.add("dialog-open");
+}
+
+function unlockPageScroll() {
+  if (
+    lockedScrollY === null ||
+    elements.dialog.open ||
+    elements.infoDialog.open ||
+    elements.managerDialog.open
+  ) {
+    return;
+  }
+  const scrollY = lockedScrollY;
+  lockedScrollY = null;
+  document.body.classList.remove("dialog-open");
+  document.body.style.removeProperty("--dialog-scroll-top");
+  window.scrollTo(0, scrollY);
 }
 
 function saveEntry(event) {
@@ -350,6 +396,8 @@ function saveEntry(event) {
     isNonAlcoholic: elements.nonAlcoholicInput.checked,
     didNotFinish: elements.didNotFinishInput.checked,
     notes: elements.notesInput.value.trim(),
+    tasteRating: elements.tasteRating.value || null,
+    presentationRating: elements.presentationRating.value || null,
     createdAt: new Date(elements.createdAtInput.value).toISOString(),
   };
 
@@ -376,6 +424,13 @@ function saveEntry(event) {
 
 function deleteEntry() {
   const entry = state.entries.find((item) => item.id === editingEntryId);
+  if (entry) {
+    deleteEntryById(entry.id);
+  }
+}
+
+function deleteEntryById(id) {
+  const entry = state.entries.find((item) => item.id === id);
   if (!entry || !canSave) {
     return;
   }
@@ -383,8 +438,10 @@ function deleteEntry() {
     return;
   }
 
-  if (commit(removeEntry(state, entry.id))) {
-    closeDrinkDialog();
+  if (commit(removeEntry(state, id))) {
+    if (editingEntryId === id) {
+      closeDrinkDialog();
+    }
     showNotice("Drink removed from your log.", "success");
   }
 }
@@ -509,18 +566,14 @@ function render() {
 
 function openMenuManager() {
   setManagerTab(activeManagerTab);
-  elements.managerDialog.showModal();
-  const search =
-    activeManagerTab === "places"
-      ? elements.managerVenueSearch
-      : elements.managerDrinkSearch;
-  search.focus();
+  openAppDialog(elements.managerDialog);
 }
 
 function closeMenuManager() {
   if (elements.managerDialog.open) {
     elements.managerDialog.close();
   }
+  unlockPageScroll();
 }
 
 function setManagerTab(tab) {
@@ -671,7 +724,13 @@ function renderDrinkCategoryOptions() {
 }
 
 function renderDrinkTabs() {
-  const categories = ["All", ...DRINK_CATEGORIES, "Other drinks"];
+  const categories = [
+    "All",
+    ...DRINK_CATEGORIES.slice(0, 1),
+    "Specialty cocktails",
+    ...DRINK_CATEGORIES.slice(1),
+    "Other drinks",
+  ];
   elements.drinkTabs.replaceChildren(
     ...categories.map((category) => {
       const tab = document.createElement("button");
@@ -686,14 +745,25 @@ function renderDrinkTabs() {
 }
 
 function renderVenueOptions() {
+  const recentVenue = getNewestEntries(state)[0]?.venue ?? "";
+  const query = elements.venueSearch.value;
+  const venues = [...state.venues];
+  if (!query.trim() && recentVenue) {
+    venues.sort((first, second) =>
+      first.name === recentVenue ? -1 : second.name === recentVenue ? 1 : 0,
+    );
+  }
   renderSuggestions({
     input: elements.venueSearch,
     list: elements.venueOptions,
-    items: state.venues,
+    items: venues,
     selected: setSelectedVenue,
-    query: elements.venueSearch.value,
+    query,
     emptyMessage: "No matching places. Add a custom place below.",
-    getDetail: (item) => item.category,
+    getDetail: (item) =>
+      !query.trim() && item.name === recentVenue
+        ? `Most recent · ${item.category}`
+        : item.category,
   });
 }
 
@@ -704,7 +774,9 @@ function renderDrinkOptions() {
     items: state.drinks.filter(
       (item) =>
         activeDrinkCategory === "All" ||
-        item.category === activeDrinkCategory,
+        (activeDrinkCategory === "Specialty cocktails"
+          ? item.isSpecialtyCocktail
+          : item.category === activeDrinkCategory),
     ),
     selected: (name) => {
       setSelectedDrink(name);
@@ -716,7 +788,10 @@ function renderDrinkOptions() {
       const price =
         item.priceCents === null ? "" : ` · ${formatPrice(item.priceCents)}`;
       const estimate = item.priceIsEstimate ? " estimate" : "";
-      return `${item.category}${price}${estimate}`;
+      const specialty = item.isSpecialtyCocktail
+        ? `Specialty · ${item.specialtyVenue}`
+        : item.category;
+      return `${specialty}${price}${estimate}`;
     },
   });
 }
@@ -842,6 +917,8 @@ function renderSummary() {
     summary.drinkValueCents,
   );
   document.querySelector("#entry-count").textContent = String(summary.drinkCount);
+  document.querySelector("#specialty-progress").textContent =
+    `${summary.specialtyCocktailsTried} / ${summary.specialtyCocktailCount}`;
 
   const average = getAverageDrinksPerDay(state.entries);
   document.querySelector("#average-per-day").textContent =
@@ -873,6 +950,7 @@ function renderSummary() {
 function renderHistory() {
   const entries = getNewestEntries(state);
   elements.emptyState.hidden = entries.length > 0;
+  activeSwipeEntry = null;
   elements.drinkList.replaceChildren();
 
   const groups = new Map();
@@ -930,6 +1008,20 @@ function renderEntry(entry) {
   const item = document.createElement("li");
   item.className = "drink-entry";
 
+  const actions = document.createElement("div");
+  actions.className = "entry-swipe-actions";
+  actions.setAttribute("aria-hidden", "true");
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "entry-swipe-delete";
+  deleteButton.type = "button";
+  deleteButton.textContent = "Delete";
+  deleteButton.setAttribute("aria-label", `Delete ${entry.drink}`);
+  deleteButton.tabIndex = -1;
+  deleteButton.addEventListener("click", () => deleteEntryById(entry.id));
+  actions.append(deleteButton);
+
+  const content = document.createElement("div");
+  content.className = "entry-swipe-content";
   const button = document.createElement("button");
   button.className = "entry-edit";
   button.type = "button";
@@ -953,6 +1045,12 @@ function renderEntry(entry) {
   name.className = "drink-entry-name";
   name.textContent = entry.drink;
   title.append(name);
+  if (findDrink(state, entry.drink)?.isSpecialtyCocktail) {
+    const badge = document.createElement("span");
+    badge.className = "specialty-tag";
+    badge.textContent = "SIGNATURE";
+    title.append(badge);
+  }
   if (entry.isNonAlcoholic) {
     const badge = document.createElement("span");
     badge.className = "nonalcoholic-tag";
@@ -970,6 +1068,19 @@ function renderEntry(entry) {
   meta.className = "drink-entry-meta";
   meta.textContent = `${entry.venue} · ${formatTime(entry.createdAt)}`;
   copy.append(title, meta);
+  const ratings = [];
+  if (entry.tasteRating) {
+    ratings.push(`Taste: ${capitalize(entry.tasteRating)}`);
+  }
+  if (entry.presentationRating) {
+    ratings.push(`Presentation: ${capitalize(entry.presentationRating)}`);
+  }
+  if (ratings.length) {
+    const rating = document.createElement("span");
+    rating.className = "drink-entry-rating";
+    rating.textContent = ratings.join(" · ");
+    copy.append(rating);
+  }
   if (entry.notes) {
     const note = document.createElement("span");
     note.className = "drink-entry-notes";
@@ -996,8 +1107,68 @@ function renderEntry(entry) {
   arrow.setAttribute("aria-hidden", "true");
   arrow.textContent = "›";
   button.append(icon, copy, value, arrow);
-  item.append(button);
+  content.append(button);
+  item.append(actions, content);
+
+  let swipeStart = null;
+  let swipeMoved = false;
+  item.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch") {
+      swipeStart = { x: event.clientX, y: event.clientY };
+    }
+  });
+  item.addEventListener("pointerup", (event) => {
+    if (!swipeStart) {
+      return;
+    }
+    const deltaX = event.clientX - swipeStart.x;
+    const deltaY = event.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(deltaX) < 55 || Math.abs(deltaX) <= Math.abs(deltaY)) {
+      return;
+    }
+    swipeMoved = true;
+    const reveal = deltaX < 0;
+    if (reveal && activeSwipeEntry && activeSwipeEntry !== item) {
+      closeSwipeEntry(activeSwipeEntry);
+    }
+    item.classList.toggle("is-delete-revealed", reveal);
+    actions.setAttribute("aria-hidden", String(!reveal));
+    deleteButton.tabIndex = reveal ? 0 : -1;
+    activeSwipeEntry = reveal ? item : null;
+    setTimeout(() => {
+      swipeMoved = false;
+    }, 0);
+  });
+  item.addEventListener("pointercancel", () => {
+    swipeStart = null;
+  });
+  item.addEventListener(
+    "click",
+    (event) => {
+      if (swipeMoved) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true,
+  );
   return item;
+}
+
+function closeSwipeEntry(item) {
+  item.classList.remove("is-delete-revealed");
+  const actions = item.querySelector(".entry-swipe-actions");
+  const deleteButton = item.querySelector(".entry-swipe-delete");
+  actions.setAttribute("aria-hidden", "true");
+  deleteButton.tabIndex = -1;
+  if (activeSwipeEntry === item) {
+    activeSwipeEntry = null;
+  }
+}
+
+function capitalize(value) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function toggleQuickAdd(panel, input) {

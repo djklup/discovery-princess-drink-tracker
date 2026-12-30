@@ -36,7 +36,9 @@ export function validateState(value) {
     typeof drink.category === "string" &&
     isValidPrice(drink.priceCents) &&
     typeof drink.priceIsEstimate === "boolean" &&
-    typeof drink.isNonAlcoholic === "boolean";
+    typeof drink.isNonAlcoholic === "boolean" &&
+    typeof drink.isSpecialtyCocktail === "boolean" &&
+    typeof drink.specialtyVenue === "string";
 
   if (
     !value ||
@@ -61,7 +63,9 @@ export function validateState(value) {
       typeof entry.priceIsEstimate === "boolean" &&
       typeof entry.isNonAlcoholic === "boolean" &&
       typeof entry.didNotFinish === "boolean" &&
-      typeof entry.notes === "string",
+      typeof entry.notes === "string" &&
+      isValidRating(entry.tasteRating) &&
+      isValidRating(entry.presentationRating),
   );
   if (!validEntry) {
     throw new TypeError("Saved tracker data has an unexpected format.");
@@ -156,6 +160,18 @@ export function getSummary(state) {
       total + (entry.priceIsEstimate ? (entry.priceCents ?? 0) : 0),
     0,
   );
+  const specialtyDrinkNames = new Set(
+    state.drinks
+      .filter((drink) => drink.isSpecialtyCocktail)
+      .map((drink) => drink.name.toLocaleLowerCase()),
+  );
+  const specialtyCocktailsTried = new Set(
+    state.entries
+      .filter((entry) =>
+        specialtyDrinkNames.has(entry.drink.toLocaleLowerCase()),
+      )
+      .map((entry) => entry.drink.toLocaleLowerCase()),
+  );
 
   return {
     drinkCount: state.entries.length,
@@ -166,6 +182,8 @@ export function getSummary(state) {
     unfinishedCount: state.entries.filter((entry) => entry.didNotFinish).length,
     drinkValueCents,
     estimatedDrinkValueCents,
+    specialtyCocktailsTried: specialtyCocktailsTried.size,
+    specialtyCocktailCount: specialtyDrinkNames.size,
   };
 }
 
@@ -233,6 +251,13 @@ function createEntry(state, details) {
   if (details.notes !== undefined && typeof details.notes !== "string") {
     throw new TypeError("Notes must be text.");
   }
+  if (
+    (details.tasteRating !== undefined && !isValidRating(details.tasteRating)) ||
+    (details.presentationRating !== undefined &&
+      !isValidRating(details.presentationRating))
+  ) {
+    throw new TypeError("Drink ratings must be low, medium, high, or unset.");
+  }
 
   return {
     id: details.id ?? createId(),
@@ -246,6 +271,8 @@ function createEntry(state, details) {
     isNonAlcoholic: details.isNonAlcoholic ?? drink.isNonAlcoholic,
     didNotFinish: details.didNotFinish ?? false,
     notes: details.notes ?? "",
+    tasteRating: details.tasteRating ?? null,
+    presentationRating: details.presentationRating ?? null,
     createdAt: details.createdAt ?? new Date().toISOString(),
   };
 }
@@ -266,7 +293,14 @@ function mergeCatalog(defaultItems, savedItems, normalize) {
       positions.set(key, result.length);
       result.push(item);
     } else if (typeof rawItem !== "string") {
-      result[existingIndex] = { ...result[existingIndex], ...item };
+      const existing = result[existingIndex];
+      const merged = { ...existing, ...item };
+      if ("isSpecialtyCocktail" in existing || "isSpecialtyCocktail" in item) {
+        merged.isSpecialtyCocktail =
+          existing.isSpecialtyCocktail || item.isSpecialtyCocktail;
+        merged.specialtyVenue = item.specialtyVenue || existing.specialtyVenue;
+      }
+      result[existingIndex] = merged;
     }
   }
   return result;
@@ -297,6 +331,8 @@ function normalizeDrink(value) {
       priceCents: null,
       priceIsEstimate: false,
       isNonAlcoholic: false,
+      isSpecialtyCocktail: false,
+      specialtyVenue: "",
     };
   }
   if (!value || typeof value.name !== "string") {
@@ -312,6 +348,8 @@ function normalizeDrink(value) {
     priceCents: value.priceCents ?? null,
     priceIsEstimate: value.priceIsEstimate ?? false,
     isNonAlcoholic: value.isNonAlcoholic ?? false,
+    isSpecialtyCocktail: value.isSpecialtyCocktail ?? false,
+    specialtyVenue: value.specialtyVenue ?? "",
   };
 }
 
@@ -327,7 +365,13 @@ function normalizeEntry(entry) {
     isNonAlcoholic: entry.isNonAlcoholic ?? false,
     didNotFinish: entry.didNotFinish ?? false,
     notes: entry.notes ?? "",
+    tasteRating: entry.tasteRating ?? null,
+    presentationRating: entry.presentationRating ?? null,
   };
+}
+
+function isValidRating(value) {
+  return value === null || ["low", "medium", "high"].includes(value);
 }
 
 function isValidPrice(value) {

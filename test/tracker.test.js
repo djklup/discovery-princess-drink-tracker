@@ -61,6 +61,8 @@ test("migrates older string catalogs and entries without dropping saved details"
     isNonAlcoholic: false,
     didNotFinish: false,
     notes: "",
+    tasteRating: null,
+    presentationRating: null,
   });
 });
 
@@ -73,6 +75,8 @@ test("tracks estimated and receipt prices, non-alcoholic drinks, and notes", () 
     priceCents: 1500,
     priceIsEstimate: true,
     notes: "Extra mint",
+    tasteRating: "high",
+    presentationRating: "low",
   });
   state = addEntry(state, {
     id: "second",
@@ -91,11 +95,73 @@ test("tracks estimated and receipt prices, non-alcoholic drinks, and notes", () 
     unfinishedCount: 1,
     drinkValueCents: 2400,
     estimatedDrinkValueCents: 1500,
+    specialtyCocktailsTried: 0,
+    specialtyCocktailCount: 0,
   });
   assert.equal(state.entries[0].notes, "Extra mint");
+  assert.equal(state.entries[0].tasteRating, "high");
+  assert.equal(state.entries[0].presentationRating, "low");
   assert.equal(state.entries[0].priceIsEstimate, true);
   assert.equal(state.entries[1].isNonAlcoholic, true);
   assert.equal(state.entries[1].didNotFinish, true);
+});
+
+test("counts unique specialty cocktails tried from the seeded catalog", () => {
+  const specialtyDefaults = {
+    venues: defaults.venues,
+    drinks: [
+      {
+        ...defaults.drinks[0],
+        name: "Royal Bellini",
+        isSpecialtyCocktail: true,
+        specialtyVenue: "Bellini's",
+      },
+    ],
+  };
+  let state = normalizeState(
+    {
+      venues: [],
+      drinks: [
+        {
+          name: "Royal Bellini",
+          category: "Cocktails",
+          priceCents: 1700,
+          priceIsEstimate: true,
+          isNonAlcoholic: false,
+        },
+      ],
+      entries: [],
+    },
+    specialtyDefaults,
+  );
+  assert.equal(findDrink(state, "Royal Bellini").isSpecialtyCocktail, true);
+  state = addEntry(state, {
+    id: "specialty-1",
+    venue: "The Wake",
+    drink: "Royal Bellini",
+  });
+  state = addEntry(state, {
+    id: "specialty-2",
+    venue: "The Wake",
+    drink: "Royal Bellini",
+  });
+
+  assert.equal(getSummary(state).specialtyCocktailsTried, 1);
+  assert.equal(getSummary(state).specialtyCocktailCount, 1);
+});
+
+test("rejects ratings outside the supported optional scale", () => {
+  const state = normalizeState(createEmptyState(), defaults);
+
+  assert.throws(
+    () =>
+      addEntry(state, {
+        venue: "The Wake",
+        drink: "Mojito",
+        tasteRating: "excellent",
+      }),
+    TypeError,
+  );
 });
 
 test("adds catalog items without case-insensitive duplicates and can update prices", () => {
@@ -138,6 +204,8 @@ test("edits and removes entries without mutating prior state", () => {
     isNonAlcoholic: true,
     didNotFinish: true,
     notes: "No rum",
+    tasteRating: "medium",
+    presentationRating: "high",
     createdAt: "2026-12-27T18:30:00.000Z",
   });
   const removed = removeEntry(edited, "sip-1");
@@ -147,6 +215,8 @@ test("edits and removes entries without mutating prior state", () => {
   assert.equal(edited.entries[0].isNonAlcoholic, true);
   assert.equal(edited.entries[0].didNotFinish, true);
   assert.equal(edited.entries[0].notes, "No rum");
+  assert.equal(edited.entries[0].tasteRating, "medium");
+  assert.equal(edited.entries[0].presentationRating, "high");
   assert.equal(edited.entries[0].createdAt, "2026-12-27T18:30:00.000Z");
   assert.equal(removed.entries.length, 0);
   assert.equal(getSummary(removed).drinkValueCents, 0);

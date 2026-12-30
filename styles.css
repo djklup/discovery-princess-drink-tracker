@@ -27,6 +27,15 @@ body {
     #f5fbff;
 }
 
+body.dialog-open {
+  position: fixed;
+  top: var(--dialog-scroll-top);
+  right: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
 button,
 input,
 select,
@@ -319,6 +328,10 @@ h2 {
   font-size: 23px;
 }
 
+.specialty-progress {
+  font-size: 23px;
+}
+
 .stat-label {
   position: relative;
   z-index: 1;
@@ -339,6 +352,13 @@ h2 {
 .estimate-note {
   margin: 10px 2px 0;
   color: #9a7a5a;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.collection-caveat {
+  margin: 8px 2px 0;
+  color: #8998a5;
   font-size: 10px;
   line-height: 1.4;
 }
@@ -467,6 +487,12 @@ h2 {
   padding-bottom: 5px;
 }
 
+.history-hint {
+  margin: 0 1px 8px;
+  color: #8998a5;
+  font-size: 10px;
+}
+
 .empty-state {
   margin: 0;
   padding: 14px 2px 18px;
@@ -486,7 +512,46 @@ h2 {
 }
 
 .drink-entry {
+  position: relative;
+  overflow: hidden;
   border-top: 1px solid #eff3f6;
+}
+
+.entry-swipe-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: 82px;
+  align-items: stretch;
+  background: #fff5f2;
+  visibility: hidden;
+}
+
+.drink-entry.is-delete-revealed .entry-swipe-actions {
+  visibility: visible;
+}
+
+.entry-swipe-delete {
+  width: 82px;
+  border: 0;
+  background: #fff1ed;
+  color: #ae574c;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.entry-swipe-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: #fff;
+  touch-action: pan-y;
+  transition: transform 150ms ease;
+}
+
+.drink-entry.is-delete-revealed .entry-swipe-content {
+  transform: translateX(-82px);
 }
 
 .entry-edit {
@@ -501,6 +566,7 @@ h2 {
   color: inherit;
   cursor: pointer;
   text-align: left;
+  touch-action: pan-y;
 }
 
 .entry-edit:active {
@@ -557,6 +623,16 @@ h2 {
   white-space: nowrap;
 }
 
+.drink-entry-rating {
+  display: block;
+  overflow: hidden;
+  margin: 3px 0 0;
+  color: #698293;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .drink-entry-price {
   flex: 0 0 auto;
   color: #648c7c;
@@ -580,6 +656,16 @@ h2 {
   color: #568269;
   font-size: 9px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.specialty-tag {
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #fff7e7;
+  color: #9d7a3d;
+  font-size: 8px;
+  font-weight: 750;
   white-space: nowrap;
 }
 
@@ -656,6 +742,7 @@ h2 {
   max-height: min(94dvh, 850px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 9px 19px max(22px, env(safe-area-inset-bottom));
   border: 1px solid #e8f0f5;
   border-radius: 23px 23px 0 0;
@@ -868,14 +955,6 @@ h2 {
   text-align: center;
 }
 
-.dialog-handle {
-  width: 38px;
-  height: 4px;
-  margin: 0 auto 16px;
-  border-radius: 9px;
-  background: #d9e3e9;
-}
-
 .dialog-heading {
   margin-bottom: 17px;
 }
@@ -897,6 +976,33 @@ h2 {
 .field {
   position: relative;
   margin-bottom: 14px;
+}
+
+.rating-fieldset {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.rating-fieldset legend {
+  margin-bottom: 6px;
+  color: #405366;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rating-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.rating-grid label {
+  display: grid;
+  gap: 6px;
+  color: #617486;
+  font-size: 11px;
+  font-weight: 650;
 }
 
 .field > label,
@@ -1404,6 +1510,12 @@ textarea:focus,
   clip-path: inset(50%);
 }
 
+dialog.drink-dialog input:not([type="checkbox"]),
+dialog.drink-dialog select,
+dialog.drink-dialog textarea {
+  font-size: 16px;
+}
+
 @media (min-width: 560px) {
   body {
     padding-top: 30px;
@@ -1418,10 +1530,6 @@ textarea:focus,
     max-height: min(88vh, 850px);
     padding: 21px 23px 24px;
     border-radius: 23px;
-  }
-
-  .dialog-handle {
-    display: none;
   }
 
   .summary-panel {

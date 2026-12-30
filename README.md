@@ -4,7 +4,11 @@ A mobile-friendly drink diary for a Discovery Princess trip. The home screen sum
 
 Use the popup to log or edit a drink, find choices by typing or browsing category tabs, record the actual date and time, mark a drink non-alcoholic or unfinished, and add a note. Entries can also be deleted. The home-screen menu manager lets you add places and drinks, filter the saved lists, and update a drink's default menu value. A changed default applies to future logs; it does not rewrite values already saved in the history. The home-screen About button shows the deployed version (`v0.n`, where `n` is the repository's commit count) and installation steps for iOS and Android.
 
+Entries also support optional Low/Medium/High taste and presentation ratings. On a touch screen, swipe a drink-log row left to reveal Delete; deletion still asks for confirmation. New log forms start with a blank venue field and put the most recently used venue first in its suggestions.
+
 Drink Value represents the estimated menu value of logged drinks, not out-of-pocket spending. The app starts with a broad, editable catalog of Discovery Princess venues and common shipboard drinks. Catalog prices are approximate USD estimates, not official or exhaustive menu prices; availability and prices vary. Add custom places and drinks, and change a drink's saved default value from the menu manager or its log form.
+
+The signature-cocktail progress counter covers 94 distinct named cocktail selections from Princess's published May 2025 sample menus for [Good Spirits at Sea](https://www.princess.com/cruise-dining/good-spirits-at-sea), [Bellini's](https://www.princess.com/cruise-dining/bellinis), [Crooners](https://www.princess.com/cruise-dining/crooners), [The MIX](https://www.princess.com/cruise-dining/the-mix), and [Wake View Bar](https://www.princess.com/cruise-dining/wake-view). Find them under the dedicated **Specialty cocktails** filter when logging. Repeated names across menus count once; customizable Bellini flavor choices are not separate entries. Princess labels these menus as samples and warns that selections may vary by ship and change over time, so this is a sourced treasure-hunt list rather than a guarantee of current onboard availability or a complete shipwide inventory. The progress count is based on unique drink names logged at least once.
 
 ## Run locally
 

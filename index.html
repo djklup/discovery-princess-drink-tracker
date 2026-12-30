@@ -70,6 +70,12 @@
             <p class="stat-number" id="unfinished-count">0</p>
             <p class="stat-label">Drinks not finished</p>
           </article>
+          <article class="stat-card stat-card--gold">
+            <span class="stat-icon" aria-hidden="true">✦</span>
+            <p class="stat-number specialty-progress" id="specialty-progress">0 / 0</p>
+            <p class="stat-label">Signature cocktails tried</p>
+            <p class="stat-detail">Unique cocktails from official sample menus</p>
+          </article>
           <article class="stat-card stat-card--blue">
             <span class="stat-icon" aria-hidden="true">↗</span>
             <p class="stat-number" id="average-per-day">0</p>
@@ -77,6 +83,7 @@
             <p class="stat-detail" id="average-period">after first log</p>
           </article>
         </div>
+        <p class="collection-caveat">Based on five published sample menus; offerings can change or vary by ship.</p>
         <p class="estimate-note" id="estimate-note" hidden></p>
       </section>
 
@@ -98,6 +105,7 @@
           </div>
           <span class="entry-count" id="entry-count">0</span>
         </div>
+        <p class="history-hint">Tap a drink to edit it, or swipe left to reveal Delete.</p>
         <p class="empty-state" id="empty-state">
           Your first sip is waiting to be saved. Tap <strong>Log a drink</strong> when you order.
         </p>
@@ -112,20 +120,19 @@
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
         <button class="app-info-button" id="open-app-info" type="button">
-          Sip Deck <span id="app-version">v0.5</span> · Add to Home Screen
+          Sip Deck <span id="app-version">v0.6</span> · Add to Home Screen
         </button>
       </footer>
     </main>
 
     <dialog class="drink-dialog" id="drink-dialog" aria-labelledby="dialog-title">
       <div class="dialog-card">
-        <div class="dialog-handle" aria-hidden="true"></div>
         <header class="dialog-heading">
           <div>
             <p class="eyebrow" id="dialog-kicker">A LITTLE SIP, SAVED</p>
             <h2 id="dialog-title">Log a drink</h2>
           </div>
-          <button class="icon-button" id="close-dialog" type="button" aria-label="Close drink form">×</button>
+          <button class="icon-button" id="close-dialog" type="button" aria-label="Close drink form" autofocus>×</button>
         </header>
 
         <form id="entry-form">
@@ -172,7 +179,6 @@
                 <option>Zero-proof cocktails</option>
                 <option>Soft drinks &amp; juice</option>
                 <option>Coffee &amp; tea</option>
-                <option>Other drinks</option>
                 <option>Other drinks</option>
               </select>
               <label class="visually-hidden" for="new-drink-price">Estimated drink price in USD</label>
@@ -227,6 +233,28 @@
             <p class="field-hint">You can change the date and time if you're logging it later.</p>
           </div>
 
+          <fieldset class="rating-fieldset">
+            <legend>Rate this drink <span class="optional">(optional)</span></legend>
+            <div class="rating-grid">
+              <label for="taste-rating">Taste
+                <select id="taste-rating" name="tasteRating">
+                  <option value="">Not rated</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+              <label for="presentation-rating">Presentation
+                <select id="presentation-rating" name="presentationRating">
+                  <option value="">Not rated</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
           <div class="field notes-field">
             <label for="notes-input">A note for later <span class="optional">(optional)</span></label>
             <textarea id="notes-input" name="notes" rows="2" maxlength="280" placeholder="Favorite flavor? Who were you with?"></textarea>
@@ -244,15 +272,14 @@
 
     <dialog class="drink-dialog about-dialog" id="app-info-dialog" aria-labelledby="app-info-title">
       <div class="dialog-card">
-        <div class="dialog-handle" aria-hidden="true"></div>
         <header class="dialog-heading">
           <div>
             <p class="eyebrow">YOUR LITTLE CRUISE COMPANION</p>
             <h2 id="app-info-title">Take Sip Deck with you</h2>
           </div>
-          <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information">×</button>
+          <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information" autofocus>×</button>
         </header>
-        <p class="about-version">App version <strong id="app-info-version">v0.5</strong></p>
+        <p class="about-version">App version <strong id="app-info-version">v0.6</strong></p>
         <section class="install-instructions" aria-labelledby="ios-install-title">
           <h3 id="ios-install-title">iPhone or iPad</h3>
           <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>
@@ -267,13 +294,12 @@
 
     <dialog class="drink-dialog manager-dialog" id="menu-manager-dialog" aria-labelledby="menu-manager-title">
       <div class="dialog-card manager-card">
-        <div class="dialog-handle" aria-hidden="true"></div>
         <header class="dialog-heading">
           <div>
             <p class="eyebrow">YOUR PERSONAL MENU</p>
             <h2 id="menu-manager-title">Manage places &amp; drinks</h2>
           </div>
-          <button class="icon-button" id="close-menu-manager" type="button" aria-label="Close menu manager">×</button>
+          <button class="icon-button" id="close-menu-manager" type="button" aria-label="Close menu manager" autofocus>×</button>
         </header>
 
         <div class="manager-tabs" role="group" aria-label="Choose what to manage">
