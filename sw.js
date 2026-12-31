@@ -1,10 +1,12 @@
-const CACHE_NAME = "sip-deck-shell-v15";
+const CACHE_NAME = "sip-deck-shell-v17";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./src/app.js",
   "./src/catalog.js",
+  "./src/leaderboard.js",
+  "./src/supabase-config.js",
   "./src/tracker.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",

@@ -37,6 +37,11 @@
           <span>Quick add</span>
         </button>
       </div>
+      <button class="leaderboard-home-button" id="open-leaderboard" type="button">
+        <span aria-hidden="true">🏆</span>
+        <span>Public leaderboard</span>
+        <span class="leaderboard-button-caption">Browse or share your totals</span>
+      </button>
 
       <section class="summary-panel" aria-labelledby="summary-title">
         <div class="summary-heading">
@@ -135,7 +140,7 @@
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
         <button class="app-info-button" id="open-app-info" type="button">
-          Sip Deck <span id="app-version">v0.9</span> · Add to Home Screen
+          Sip Deck <span id="app-version">v0.10</span> · Add to Home Screen
         </button>
       </footer>
     </main>
@@ -309,6 +314,54 @@
       </div>
     </dialog>
 
+    <dialog class="drink-dialog leaderboard-dialog" id="leaderboard-dialog" aria-labelledby="leaderboard-title">
+      <div class="dialog-card leaderboard-card">
+        <header class="dialog-heading">
+          <div>
+            <p class="eyebrow">SIP DECK COMMUNITY</p>
+            <h2 id="leaderboard-title">All-time leaderboard</h2>
+          </div>
+          <button class="icon-button" id="close-leaderboard" type="button" aria-label="Close leaderboard" autofocus>×</button>
+        </header>
+
+        <div class="leaderboard-list-heading">
+          <p>Top 100 · all-time totals</p>
+          <button class="text-button leaderboard-refresh" id="refresh-leaderboard" type="button">Refresh</button>
+        </div>
+        <p class="leaderboard-status" id="leaderboard-status" role="status" aria-live="polite"></p>
+        <ol class="leaderboard-list" id="leaderboard-list" aria-label="Public drink totals"></ol>
+        <p class="leaderboard-empty" id="leaderboard-empty" hidden>No one has joined yet. You can be the first!</p>
+
+        <section class="leaderboard-account" aria-labelledby="leaderboard-form-title">
+          <h3 id="leaderboard-form-title">Join the leaderboard</h3>
+          <p id="leaderboard-form-note">Browse without an account. Publishing uses an email sign-in link; no password is needed.</p>
+          <form id="leaderboard-form">
+            <div class="field" id="leaderboard-email-field">
+              <label for="leaderboard-email">Sign-in email</label>
+              <input id="leaderboard-email" type="email" autocomplete="email" maxlength="254" required>
+            </div>
+            <div class="field">
+              <label for="leaderboard-display-name">Public display name</label>
+              <input id="leaderboard-display-name" type="text" minlength="2" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9 _-]{1,23}" autocomplete="nickname" aria-describedby="leaderboard-name-hint" required>
+              <small class="leaderboard-hint" id="leaderboard-name-hint">2–24 characters: letters, numbers, spaces, _ or -.</small>
+            </div>
+            <label class="check-row leaderboard-consent" id="leaderboard-consent-field" for="leaderboard-consent">
+              <input id="leaderboard-consent" type="checkbox" required>
+              <span>I agree to publish my display name, total drinks, unique drinks, and places visited.</span>
+            </label>
+            <label class="check-row leaderboard-consent" id="leaderboard-device-switch-field" for="leaderboard-device-switch" hidden>
+              <input id="leaderboard-device-switch" type="checkbox" required>
+              <span>Replace the published totals with this device’s local totals.</span>
+            </label>
+            <button class="primary-button submit-button" id="leaderboard-submit" type="submit">Email me a sign-in link</button>
+          </form>
+          <button class="danger-button leaderboard-stop-sharing" id="leaderboard-stop-sharing" type="button" hidden>Stop sharing &amp; remove my stats</button>
+        </section>
+
+        <p class="leaderboard-privacy-note">Anyone can see published names and totals. Your email is only used for sign-in; drink entries, notes, ratings, and prices are never uploaded. Logs stay separate on each device.</p>
+      </div>
+    </dialog>
+
     <dialog class="drink-dialog about-dialog" id="app-info-dialog" aria-labelledby="app-info-title">
       <div class="dialog-card">
         <header class="dialog-heading">
@@ -318,7 +371,7 @@
           </div>
           <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information" autofocus>×</button>
         </header>
-        <p class="about-version">App version <strong id="app-info-version">v0.9</strong></p>
+        <p class="about-version">App version <strong id="app-info-version">v0.10</strong></p>
         <section class="install-instructions" aria-labelledby="ios-install-title">
           <h3 id="ios-install-title">iPhone or iPad</h3>
           <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>

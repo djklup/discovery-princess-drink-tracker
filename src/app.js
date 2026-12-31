@@ -20,6 +20,7 @@ import {
   updateDrinkPrice,
   updateEntry,
 } from "./tracker.js";
+import { initializeLeaderboard } from "./leaderboard.js";
 
 const STORAGE_KEY = "sip-deck-tracker-v2";
 const LEGACY_STORAGE_KEY = "sip-deck-tracker-v1";
@@ -58,6 +59,7 @@ const elements = {
   quickVenueOptions: document.querySelector("#quick-venue-options"),
   quickAddSubmit: document.querySelector("#submit-quick-add"),
   infoDialog: document.querySelector("#app-info-dialog"),
+  leaderboardDialog: document.querySelector("#leaderboard-dialog"),
   appVersion: document.querySelector("#app-version"),
   appInfoVersion: document.querySelector("#app-info-version"),
   managerDialog: document.querySelector("#menu-manager-dialog"),
@@ -285,12 +287,23 @@ elements.infoDialog.addEventListener("click", (event) => {
     closeInfoDialog();
   }
 });
+document.querySelector("#close-leaderboard").addEventListener("click", closeLeaderboardDialog);
+elements.leaderboardDialog.addEventListener("click", (event) => {
+  if (event.target === elements.leaderboardDialog) {
+    closeLeaderboardDialog();
+  }
+});
+initializeLeaderboard({
+  getSummary: () => getSummary(state),
+  openDialog: () => openAppDialog(elements.leaderboardDialog),
+});
 
 for (const dialog of [
   elements.dialog,
   elements.quickAddDialog,
   elements.infoDialog,
   elements.managerDialog,
+  elements.leaderboardDialog,
 ]) {
   dialog.addEventListener("close", unlockPageScroll);
 }
@@ -488,6 +501,13 @@ function closeInfoDialog() {
   unlockPageScroll();
 }
 
+function closeLeaderboardDialog() {
+  if (elements.leaderboardDialog.open) {
+    elements.leaderboardDialog.close();
+  }
+  unlockPageScroll();
+}
+
 function openAppDialog(dialog) {
   lockPageScroll();
   dialog.showModal();
@@ -502,6 +522,7 @@ function handleDialogEscape(event) {
     elements.quickAddDialog,
     elements.infoDialog,
     elements.managerDialog,
+    elements.leaderboardDialog,
   ].find((dialog) => dialog.open);
   if (openDialog) {
     event.preventDefault();
