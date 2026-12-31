@@ -25,7 +25,7 @@ Open `http://localhost:8000` in your browser. The core tracker has no runtime de
 
 The public leaderboard is optional. Logging, history, and summaries continue to work offline and stay on the device. Opening the leaderboard requires an internet connection. Anyone can browse the board; publishing requires an email sign-in code entered in the app and a separate opt-in.
 
-Only the chosen display name and aggregate totals (total drinks, unique drinks, and unique places) are public. Email, account ID, and a private source-device ID are not exposed by the public view. Emails are used by Supabase Auth for sign-in and are not shown on the board. Individual entries, notes, ratings, prices, and drink history are never uploaded. Each device has its own local log; signing in on another device does not merge its history. The app will not overwrite an account's published totals from a different device unless you explicitly confirm the switch. Counts are based on local data, so the board is for fun rather than verification.
+Only the chosen display name and aggregate totals (total drinks, unique drinks, and unique venues) are public. The board is ranked by unique drinks tried. Email, account ID, and a private source-device ID are not exposed by the public view. Emails are used by Supabase Auth for sign-in and are not shown on the board. Individual entries, notes, ratings, prices, and drink history are never uploaded. Each device has its own local log; signing in on another device does not merge its history. The app will not overwrite an account's published totals from a different device unless you explicitly confirm the switch. Counts are based on local data, so the board is for fun rather than verification.
 
 ### Configure the Supabase project
 

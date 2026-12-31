@@ -8,6 +8,12 @@ const DEVICE_ID_KEY = "sip-deck-leaderboard-device-id";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DISPLAY_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _-]{1,23}$/;
+const LEADERBOARD_NUMBER_FORMAT = new Intl.NumberFormat();
+const TOP_RANK_CLASSES = [
+  "leaderboard-row--gold",
+  "leaderboard-row--silver",
+  "leaderboard-row--bronze",
+];
 
 let supabaseClient;
 
@@ -134,7 +140,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
 
   async function refreshLeaderboard() {
     setBusy(true);
-    setStatus("Connecting to the leaderboard…");
+    setStatus("Loading the leaderboard…");
 
     let syncMessage = "";
     let syncKind = "info";
@@ -170,11 +176,11 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
           sourceMismatch = ownProfile.device_id !== getDeviceId();
           if (sourceMismatch) {
             syncMessage =
-              "This account last shared totals from another device. Your local totals were not uploaded.";
+              "Your account has stats from another device. Switch only if you want this device’s totals to replace them.";
           } else {
             try {
               await saveProfile(ownProfile.display_name);
-              syncMessage = "Your leaderboard stats are up to date.";
+              syncMessage = "Your totals are up to date.";
               syncKind = "success";
             } catch (error) {
               syncMessage = formatError(error);
@@ -193,7 +199,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
                 display_name: pending.displayName,
                 device_id: getDeviceId(),
               };
-              syncMessage = "You joined the leaderboard and your stats were published.";
+              syncMessage = "Cheers, you’re on the board!";
               syncKind = "success";
             } catch (error) {
               syncMessage = formatError(error);
@@ -212,18 +218,15 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       const { data: rows, error: boardError } = await client
         .from("leaderboard_public")
         .select("display_name,total_drinks,unique_drinks,unique_places")
-        .order("total_drinks", { ascending: false })
         .order("unique_drinks", { ascending: false })
+        .order("total_drinks", { ascending: false })
         .order("unique_places", { ascending: false })
         .limit(100);
       if (boardError) {
         throw boardError;
       }
       renderRows(rows);
-      setStatus(
-        syncMessage || "Top 100 · all-time totals",
-        syncKind,
-      );
+      setStatus(syncMessage, syncKind);
     } catch (error) {
       setStatus(formatError(error), "error");
       renderAccount(pending);
@@ -379,7 +382,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       clearPendingEnrollment();
       renderAccount();
       await refreshLeaderboard();
-      setStatus("Your public leaderboard profile was removed.", "success");
+      setStatus("Your profile has been removed from the board.", "success");
     } catch (error) {
       setStatus(formatError(error), "error");
     } finally {
@@ -414,22 +417,22 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
 
     if (ownProfile) {
       if (sourceMismatch) {
-        elements.formTitle.textContent = "This account uses another device";
+        elements.formTitle.textContent = "Your stats are on another device";
         elements.formNote.textContent =
-          "Your totals were not changed. Logs do not merge between devices; confirm below only if you want this device’s totals to replace them.";
+          "Your existing totals are safe. Switch only if you want this device’s stats to replace them.";
         elements.submitButton.textContent = "Switch to this device";
       } else {
-        elements.formTitle.textContent = "Your stats are public";
+        elements.formTitle.textContent = "You’re on the board";
         elements.formNote.textContent =
-          "Opening this page refreshes your totals from this device. Change your display name below or stop sharing.";
-        elements.submitButton.textContent = "Update display name";
+          "Your totals refresh from this device. Change your name or stop sharing anytime.";
+        elements.submitButton.textContent = "Update my stats";
       }
       elements.nameInput.value = ownProfile.display_name;
     } else if (session) {
-      elements.formTitle.textContent = "Publish your stats";
+      elements.formTitle.textContent = "Share your totals";
       elements.formNote.textContent =
-        "Choose a public display name and confirm below. Your email stays private.";
-      elements.submitButton.textContent = "Publish my stats";
+        "Choose a name and share your cruise totals. Your email stays private.";
+      elements.submitButton.textContent = "Share my stats";
       if (pending) {
         elements.nameInput.value = pending.displayName;
       } else if (!elements.nameInput.value) {
@@ -441,9 +444,9 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
         `A sign-in code was sent to ${pending.email}. Enter it below to finish signing in and publish your totals.`;
       elements.submitButton.textContent = "Verify code";
     } else {
-      elements.formTitle.textContent = "Join the leaderboard";
+      elements.formTitle.textContent = "Share your totals";
       elements.formNote.textContent =
-        "Browse without an account. Publishing uses a one-time email code; no password is needed.";
+        "Pick a public name and share your cruise stats with the crew.";
       elements.submitButton.textContent = "Send sign-in code";
       if (pending) {
         elements.nameInput.value = pending.displayName;
@@ -458,28 +461,55 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     for (const [index, row] of rows.entries()) {
       const item = document.createElement("li");
       item.className = "leaderboard-row";
+      if (TOP_RANK_CLASSES[index]) {
+        item.classList.add(TOP_RANK_CLASSES[index]);
+      }
 
       const rank = document.createElement("span");
       rank.className = "leaderboard-rank";
       rank.textContent = String(index + 1);
 
-      const details = document.createElement("span");
-      details.className = "leaderboard-details";
+      const person = document.createElement("div");
+      person.className = "leaderboard-person";
+      const avatar = document.createElement("span");
+      avatar.className = "leaderboard-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = row.display_name.charAt(0).toUpperCase();
       const name = document.createElement("strong");
       name.className = "leaderboard-name";
       name.textContent = row.display_name;
-      const breakdown = document.createElement("span");
-      breakdown.className = "leaderboard-breakdown";
-      breakdown.textContent =
-        `${row.unique_drinks} unique drinks · ${row.unique_places} places`;
-      details.append(name, breakdown);
+      person.append(rank, avatar, name);
 
-      const total = document.createElement("strong");
-      total.className = "leaderboard-total";
-      total.textContent =
-        `${new Intl.NumberFormat().format(row.total_drinks)} drinks`;
+      const stats = document.createElement("div");
+      stats.className = "leaderboard-stats";
+      for (const stat of [
+        {
+          value: row.unique_drinks,
+          label: row.unique_drinks === 1 ? "Unique drink" : "Unique drinks",
+          primary: true,
+        },
+        {
+          value: row.total_drinks,
+          label: row.total_drinks === 1 ? "Total drink" : "Total drinks",
+        },
+        {
+          value: row.unique_places,
+          label: row.unique_places === 1 ? "Unique venue" : "Unique venues",
+        },
+      ]) {
+        const metric = document.createElement("div");
+        metric.className = stat.primary
+          ? "leaderboard-stat leaderboard-stat--primary"
+          : "leaderboard-stat";
+        const value = document.createElement("strong");
+        value.textContent = LEADERBOARD_NUMBER_FORMAT.format(stat.value);
+        const label = document.createElement("span");
+        label.textContent = stat.label;
+        metric.append(value, label);
+        stats.append(metric);
+      }
 
-      item.append(rank, details, total);
+      item.append(person, stats);
       elements.list.append(item);
     }
   }
