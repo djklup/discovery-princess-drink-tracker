@@ -100,7 +100,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
   elements.codeInput.addEventListener("input", () => {
     elements.codeInput.value = elements.codeInput.value
       .replace(/\D/g, "")
-      .slice(0, 6);
+      .slice(0, 8);
   });
   elements.resendCodeButton.addEventListener("click", () => {
     void resendCode();
@@ -438,7 +438,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     } else if (awaitingCode) {
       elements.formTitle.textContent = "Enter your email code";
       elements.formNote.textContent =
-        `A six-digit sign-in code was sent to ${pending.email}. Enter it below to finish signing in and publish your totals.`;
+        `A sign-in code was sent to ${pending.email}. Enter it below to finish signing in and publish your totals.`;
       elements.submitButton.textContent = "Verify code";
     } else {
       elements.formTitle.textContent = "Join the leaderboard";
