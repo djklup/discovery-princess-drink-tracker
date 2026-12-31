@@ -64,8 +64,10 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     status: document.querySelector("#leaderboard-status"),
     list: document.querySelector("#leaderboard-list"),
     empty: document.querySelector("#leaderboard-empty"),
+    accountDetails: document.querySelector("#leaderboard-account-details"),
     form: document.querySelector("#leaderboard-form"),
     formTitle: document.querySelector("#leaderboard-form-title"),
+    formSummary: document.querySelector("#leaderboard-form-summary"),
     formNote: document.querySelector("#leaderboard-form-note"),
     emailField: document.querySelector("#leaderboard-email-field"),
     emailInput: document.querySelector("#leaderboard-email"),
@@ -92,6 +94,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
   let busy = false;
 
   elements.openButton.addEventListener("click", () => {
+    elements.accountDetails.open = false;
     renderAccount();
     openDialog();
     void refreshLeaderboard();
@@ -199,6 +202,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
                 display_name: pending.displayName,
                 device_id: getDeviceId(),
               };
+              elements.accountDetails.open = false;
               syncMessage = "Cheers, you’re on the board!";
               syncKind = "success";
             } catch (error) {
@@ -306,6 +310,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       };
       sourceMismatch = false;
       clearPendingEnrollment();
+      elements.accountDetails.open = false;
       await refreshLeaderboard();
     } catch (error) {
       setStatus(formatError(error), "error");
@@ -380,6 +385,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       }
       ownProfile = null;
       clearPendingEnrollment();
+      elements.accountDetails.open = false;
       renderAccount();
       await refreshLeaderboard();
       setStatus("Your profile has been removed from the board.", "success");
@@ -418,11 +424,13 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     if (ownProfile) {
       if (sourceMismatch) {
         elements.formTitle.textContent = "Your stats are on another device";
+        elements.formSummary.textContent = "Review your sharing options";
         elements.formNote.textContent =
           "Your existing totals are safe. Switch only if you want this device’s stats to replace them.";
         elements.submitButton.textContent = "Switch to this device";
       } else {
         elements.formTitle.textContent = "You’re on the board";
+        elements.formSummary.textContent = "Manage your name or stop sharing";
         elements.formNote.textContent =
           "Your totals refresh from this device. Change your name or stop sharing anytime.";
         elements.submitButton.textContent = "Update my stats";
@@ -430,6 +438,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       elements.nameInput.value = ownProfile.display_name;
     } else if (session) {
       elements.formTitle.textContent = "Share your totals";
+      elements.formSummary.textContent = "Choose a name to join the board";
       elements.formNote.textContent =
         "Choose a name and share your cruise totals. Your email stays private.";
       elements.submitButton.textContent = "Share my stats";
@@ -440,11 +449,14 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       }
     } else if (awaitingCode) {
       elements.formTitle.textContent = "Enter your email code";
+      elements.formSummary.textContent = "Check your inbox to finish signing in";
       elements.formNote.textContent =
         `A sign-in code was sent to ${pending.email}. Enter it below to finish signing in and publish your totals.`;
       elements.submitButton.textContent = "Verify code";
     } else {
-      elements.formTitle.textContent = "Share your totals";
+      elements.formTitle.textContent = "Share your stats";
+      elements.formSummary.textContent =
+        "Optional · your drink log stays private";
       elements.formNote.textContent =
         "Pick a public name and share your cruise stats with the crew.";
       elements.submitButton.textContent = "Send sign-in code";

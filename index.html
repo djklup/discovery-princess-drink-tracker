@@ -339,40 +339,49 @@
         <ol class="leaderboard-list" id="leaderboard-list" aria-label="Leaderboard ranked by unique drinks tried"></ol>
         <p class="leaderboard-empty" id="leaderboard-empty" hidden>No one’s on the board yet. Be the first!</p>
 
-        <section class="leaderboard-account" aria-labelledby="leaderboard-form-title">
-          <h3 id="leaderboard-form-title">Share your totals</h3>
-          <p id="leaderboard-form-note">Pick a name and share your cruise stats with the crew.</p>
-          <form id="leaderboard-form">
-            <div class="field" id="leaderboard-email-field">
-              <label for="leaderboard-email">Sign-in email</label>
-              <input id="leaderboard-email" type="email" autocomplete="email" maxlength="254" required>
+        <details class="leaderboard-account" id="leaderboard-account-details">
+          <summary class="leaderboard-account-toggle">
+            <span class="leaderboard-account-icon" aria-hidden="true">⚓</span>
+            <span class="leaderboard-account-toggle-copy">
+              <strong id="leaderboard-form-title">Share your stats</strong>
+              <small id="leaderboard-form-summary">Optional · your drink log stays private</small>
+            </span>
+            <span class="leaderboard-account-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="leaderboard-account-body">
+            <p id="leaderboard-form-note">Pick a name and share your cruise stats with the crew.</p>
+            <form id="leaderboard-form">
+              <div class="field" id="leaderboard-email-field">
+                <label for="leaderboard-email">Sign-in email</label>
+                <input id="leaderboard-email" type="email" autocomplete="email" maxlength="254" required>
+              </div>
+              <div class="field" id="leaderboard-name-field">
+                <label for="leaderboard-display-name">Public display name</label>
+                <input id="leaderboard-display-name" type="text" minlength="2" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9 _\-]{1,23}" autocomplete="nickname" aria-describedby="leaderboard-name-hint" required>
+                <small class="leaderboard-hint" id="leaderboard-name-hint">2–24 characters: letters, numbers, spaces, _ or -.</small>
+              </div>
+              <div class="field" id="leaderboard-code-field" hidden>
+                <label for="leaderboard-code">Email verification code</label>
+                <input id="leaderboard-code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8" pattern="[0-9]{6}([0-9]{2})?" placeholder="12345678" aria-describedby="leaderboard-code-hint">
+                <small class="leaderboard-hint" id="leaderboard-code-hint">Enter the six- or eight-digit code from your email. Return here without tapping a sign-in link.</small>
+              </div>
+              <label class="check-row leaderboard-consent" id="leaderboard-consent-field" for="leaderboard-consent">
+                <input id="leaderboard-consent" type="checkbox" required>
+                <span>I agree to share my name and totals on the public leaderboard.</span>
+              </label>
+              <label class="check-row leaderboard-consent" id="leaderboard-device-switch-field" for="leaderboard-device-switch" hidden>
+                <input id="leaderboard-device-switch" type="checkbox" required>
+                <span>Replace the published totals with this device’s local totals.</span>
+              </label>
+              <button class="primary-button submit-button" id="leaderboard-submit" type="submit">Send sign-in code</button>
+            </form>
+            <div class="leaderboard-code-actions">
+              <button class="text-button" id="leaderboard-resend-code" type="button" hidden>Send another code</button>
+              <button class="text-button" id="leaderboard-change-email" type="button" hidden>Use a different email</button>
             </div>
-            <div class="field" id="leaderboard-name-field">
-              <label for="leaderboard-display-name">Public display name</label>
-              <input id="leaderboard-display-name" type="text" minlength="2" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9 _\-]{1,23}" autocomplete="nickname" aria-describedby="leaderboard-name-hint" required>
-              <small class="leaderboard-hint" id="leaderboard-name-hint">2–24 characters: letters, numbers, spaces, _ or -.</small>
-            </div>
-            <div class="field" id="leaderboard-code-field" hidden>
-              <label for="leaderboard-code">Email verification code</label>
-              <input id="leaderboard-code" type="text" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8" pattern="[0-9]{6}([0-9]{2})?" placeholder="12345678" aria-describedby="leaderboard-code-hint">
-              <small class="leaderboard-hint" id="leaderboard-code-hint">Enter the six- or eight-digit code from your email. Return here without tapping a sign-in link.</small>
-            </div>
-            <label class="check-row leaderboard-consent" id="leaderboard-consent-field" for="leaderboard-consent">
-              <input id="leaderboard-consent" type="checkbox" required>
-              <span>I agree to share my name and totals on the public leaderboard.</span>
-            </label>
-            <label class="check-row leaderboard-consent" id="leaderboard-device-switch-field" for="leaderboard-device-switch" hidden>
-              <input id="leaderboard-device-switch" type="checkbox" required>
-              <span>Replace the published totals with this device’s local totals.</span>
-            </label>
-            <button class="primary-button submit-button" id="leaderboard-submit" type="submit">Send sign-in code</button>
-          </form>
-          <div class="leaderboard-code-actions">
-            <button class="text-button" id="leaderboard-resend-code" type="button" hidden>Send another code</button>
-            <button class="text-button" id="leaderboard-change-email" type="button" hidden>Use a different email</button>
+            <button class="danger-button leaderboard-stop-sharing" id="leaderboard-stop-sharing" type="button" hidden>Stop sharing &amp; remove my stats</button>
           </div>
-          <button class="danger-button leaderboard-stop-sharing" id="leaderboard-stop-sharing" type="button" hidden>Stop sharing &amp; remove my stats</button>
-        </section>
+        </details>
 
         <p class="leaderboard-privacy-note">Your name and three totals are public. Your email and individual drink log stay private.</p>
       </div>
