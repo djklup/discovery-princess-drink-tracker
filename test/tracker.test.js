@@ -9,6 +9,7 @@ import {
   findDrink,
   getAverageDrinksPerDay,
   getNewestEntries,
+  getRecentDrinks,
   getSummary,
   normalizeState,
   removeEntry,
@@ -276,4 +277,46 @@ test("averages drinks over calendar days since the first logged day", () => {
 
   assert.equal(getAverageDrinksPerDay(state.entries, new Date(2026, 11, 29)), 2 / 3);
   assert.equal(getAverageDrinksPerDay([], new Date(2026, 11, 29)), 0);
+});
+
+test("returns distinct recent drinks in newest-first order with a limit", () => {
+  const recentDefaults = {
+    venues: defaults.venues,
+    drinks: [
+      ...defaults.drinks,
+      {
+        name: "Sea Breeze",
+        category: "Cocktails",
+        priceCents: 1400,
+        priceIsEstimate: true,
+        isNonAlcoholic: false,
+      },
+    ],
+  };
+  let state = normalizeState(createEmptyState(), recentDefaults);
+  state = addEntry(state, {
+    id: "older-mojito",
+    venue: "The Wake",
+    drink: "Mojito",
+    createdAt: "2026-12-28T10:00:00.000Z",
+  });
+  state = addEntry(state, {
+    id: "sea-breeze",
+    venue: "The Wake",
+    drink: "Sea Breeze",
+    createdAt: "2026-12-29T10:00:00.000Z",
+  });
+  state = addEntry(state, {
+    id: "newer-mojito",
+    venue: "The Wake",
+    drink: "Mojito",
+    createdAt: "2026-12-30T10:00:00.000Z",
+  });
+
+  assert.deepEqual(getRecentDrinks(state, 1).map((drink) => drink.name), ["Mojito"]);
+  assert.deepEqual(getRecentDrinks(state).map((drink) => drink.name), [
+    "Mojito",
+    "Sea Breeze",
+  ]);
+  assert.deepEqual(getRecentDrinks(state, 0), []);
 });

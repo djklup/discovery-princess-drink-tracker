@@ -12,6 +12,7 @@ import {
   getAverageDrinksPerDay,
   findDrink,
   getNewestEntries,
+  getRecentDrinks,
   getSummary,
   normalizeState,
   removeEntry,
@@ -33,10 +34,6 @@ const elements = {
   drinkSearch: document.querySelector("#drink-search"),
   drinkOptions: document.querySelector("#drink-options"),
   drinkTabs: document.querySelector("#drink-category-tabs"),
-  priceInput: document.querySelector("#price-input"),
-  priceHint: document.querySelector("#price-hint"),
-  updatePriceRow: document.querySelector("#update-price-row"),
-  updateMenuPrice: document.querySelector("#update-menu-price"),
   nonAlcoholicInput: document.querySelector("#nonalcoholic-input"),
   didNotFinishInput: document.querySelector("#did-not-finish-input"),
   tasteRating: document.querySelector("#taste-rating"),
@@ -49,10 +46,15 @@ const elements = {
   drinkQuickAdd: document.querySelector("#drink-quick-add"),
   newDrinkName: document.querySelector("#new-drink-name"),
   newDrinkCategory: document.querySelector("#new-drink-category"),
-  newDrinkPrice: document.querySelector("#new-drink-price"),
   newDrinkNonAlcoholic: document.querySelector("#new-drink-nonalcoholic"),
   drinkList: document.querySelector("#drink-list"),
   emptyState: document.querySelector("#empty-state"),
+  quickAddDialog: document.querySelector("#quick-add-dialog"),
+  quickAddForm: document.querySelector("#quick-add-form"),
+  quickDrinkList: document.querySelector("#quick-drink-list"),
+  quickVenueSearch: document.querySelector("#quick-venue-search"),
+  quickVenueOptions: document.querySelector("#quick-venue-options"),
+  quickAddSubmit: document.querySelector("#submit-quick-add"),
   infoDialog: document.querySelector("#app-info-dialog"),
   appVersion: document.querySelector("#app-version"),
   appInfoVersion: document.querySelector("#app-info-version"),
@@ -95,10 +97,9 @@ let activeDrinkCategory = "All";
 let activeManagerTab = "places";
 let activeManagerDrinkCategory = "All";
 let suppressSuggestionFocus = false;
-let priceIsEstimate = false;
-let priceTouched = false;
-let newDrinkPriceTouched = false;
 let managerDrinkPriceTouched = false;
+let selectedQuickDrink = "";
+let selectedQuickVenue = "";
 let lockedScrollY = null;
 let activeSwipeEntry = null;
 let noticeTimeout;
@@ -122,6 +123,33 @@ try {
 document.querySelector("#open-log").addEventListener("click", () => {
   openDrinkDialog();
 });
+document.addEventListener("keydown", handleDialogEscape);
+document.querySelector("#open-quick-add").addEventListener("click", openQuickAddDialog);
+document.querySelector("#close-quick-add").addEventListener("click", closeQuickAddDialog);
+document.querySelector("#cancel-quick-add").addEventListener("click", closeQuickAddDialog);
+elements.quickAddDialog.addEventListener("click", (event) => {
+  if (event.target === elements.quickAddDialog) {
+    closeQuickAddDialog();
+  }
+});
+elements.quickAddForm.addEventListener("submit", saveQuickAdd);
+elements.quickDrinkList.addEventListener("click", selectQuickDrink);
+elements.quickVenueSearch.addEventListener("focus", () => {
+  if (!suppressSuggestionFocus) {
+    renderQuickVenueOptions();
+  }
+});
+elements.quickVenueSearch.addEventListener("input", () => {
+  selectedQuickVenue = "";
+  elements.quickVenueSearch.setCustomValidity("");
+  updateQuickAddSubmit();
+  renderQuickVenueOptions();
+});
+elements.quickVenueSearch.addEventListener(
+  "keydown",
+  handleSuggestionInputKeydown(elements.quickVenueOptions),
+);
+elements.quickVenueOptions.addEventListener("keydown", handleSuggestionListKeydown);
 document.querySelector("#close-dialog").addEventListener("click", closeDrinkDialog);
 document.querySelector("#cancel-dialog").addEventListener("click", closeDrinkDialog);
 elements.dialog.addEventListener("click", (event) => {
@@ -186,13 +214,6 @@ elements.drinkTabs.addEventListener("click", (event) => {
   renderDrinkOptions();
 });
 
-elements.priceInput.addEventListener("input", () => {
-  priceTouched = true;
-  priceIsEstimate = false;
-  renderPriceHint();
-  renderDefaultPriceChoice();
-});
-
 document.querySelector("#toggle-venue-add").addEventListener("click", () => {
   hideSuggestions(elements.venueSearch, elements.venueOptions);
   toggleQuickAdd(elements.venueQuickAdd, elements.newVenueName);
@@ -212,9 +233,6 @@ document.querySelector("#cancel-drink-add").addEventListener("click", () => {
 elements.newVenueName.addEventListener("keydown", handleQuickAddEnter(saveNewVenue));
 elements.newDrinkName.addEventListener("keydown", handleQuickAddEnter(saveNewDrink));
 elements.newDrinkCategory.addEventListener("change", updateNewDrinkSuggestion);
-elements.newDrinkPrice.addEventListener("input", () => {
-  newDrinkPriceTouched = true;
-});
 
 document.querySelector("#open-menu-manager").addEventListener("click", openMenuManager);
 document.querySelector("#close-menu-manager").addEventListener("click", closeMenuManager);
@@ -260,6 +278,7 @@ elements.infoDialog.addEventListener("click", (event) => {
 
 for (const dialog of [
   elements.dialog,
+  elements.quickAddDialog,
   elements.infoDialog,
   elements.managerDialog,
 ]) {
@@ -291,8 +310,6 @@ function openDrinkDialog(entry = null) {
   elements.form.reset();
   elements.venueQuickAdd.hidden = true;
   elements.drinkQuickAdd.hidden = true;
-  elements.updateMenuPrice.checked = false;
-  elements.updatePriceRow.hidden = true;
   activeDrinkCategory = "All";
   renderDrinkTabs();
 
@@ -303,17 +320,10 @@ function openDrinkDialog(entry = null) {
   elements.didNotFinishInput.checked = entry?.didNotFinish ?? false;
   elements.tasteRating.value = entry?.tasteRating ?? "";
   elements.presentationRating.value = entry?.presentationRating ?? "";
-  elements.priceInput.value =
-    entry?.priceCents === null || entry?.priceCents === undefined
-      ? ""
-      : (entry.priceCents / 100).toFixed(2);
   elements.createdAtInput.max = toDateTimeLocal(new Date());
   elements.createdAtInput.value = toDateTimeLocal(
     entry?.createdAt ? new Date(entry.createdAt) : new Date(),
   );
-  priceIsEstimate = entry?.priceIsEstimate ?? false;
-  priceTouched = false;
-  newDrinkPriceTouched = false;
   updateNewDrinkSuggestion();
 
   document.querySelector("#dialog-title").textContent = entry
@@ -327,8 +337,6 @@ function openDrinkDialog(entry = null) {
     : "Log drink";
   document.querySelector("#delete-entry").hidden = !entry;
 
-  renderPriceHint();
-  renderDefaultPriceChoice();
   openAppDialog(elements.dialog);
 }
 
@@ -342,6 +350,109 @@ function closeDrinkDialog() {
   unlockPageScroll();
 }
 
+function openQuickAddDialog() {
+  if (!canSave) {
+    return;
+  }
+
+  selectedQuickDrink = "";
+  selectedQuickVenue = "";
+  elements.quickAddForm.reset();
+  elements.quickVenueSearch.setCustomValidity("");
+  renderQuickAddDrinks();
+  hideSuggestions(elements.quickVenueSearch, elements.quickVenueOptions);
+  updateQuickAddSubmit();
+  openAppDialog(elements.quickAddDialog);
+}
+
+function closeQuickAddDialog() {
+  if (elements.quickAddDialog.open) {
+    elements.quickAddDialog.close();
+  }
+  selectedQuickDrink = "";
+  selectedQuickVenue = "";
+  elements.quickVenueSearch.setCustomValidity("");
+  hideSuggestions(elements.quickVenueSearch, elements.quickVenueOptions);
+  unlockPageScroll();
+}
+
+function renderQuickAddDrinks() {
+  const drinks = getRecentDrinks(state, 10);
+  elements.quickDrinkList.replaceChildren();
+
+  if (drinks.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "quick-drink-empty";
+    empty.textContent = "Your recent drinks will appear here after you log a few.";
+    elements.quickDrinkList.append(empty);
+    return;
+  }
+
+  for (const drink of drinks) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "quick-drink-option";
+    button.dataset.quickDrink = drink.name;
+    button.setAttribute("aria-pressed", "false");
+    button.textContent = drink.name;
+    item.append(button);
+    elements.quickDrinkList.append(item);
+  }
+}
+
+function selectQuickDrink(event) {
+  const button = event.target.closest("[data-quick-drink]");
+  if (!button || !canSave) {
+    return;
+  }
+
+  selectedQuickDrink = button.dataset.quickDrink;
+  for (const option of elements.quickDrinkList.querySelectorAll("[data-quick-drink]")) {
+    option.setAttribute(
+      "aria-pressed",
+      String(option.dataset.quickDrink === selectedQuickDrink),
+    );
+  }
+  updateQuickAddSubmit();
+}
+
+function renderQuickVenueOptions() {
+  const recentVenue = getNewestEntries(state)[0]?.venue ?? "";
+  const query = elements.quickVenueSearch.value;
+  const venues = [...state.venues];
+  if (!query.trim() && recentVenue) {
+    venues.sort((first, second) =>
+      first.name === recentVenue ? -1 : second.name === recentVenue ? 1 : 0,
+    );
+  }
+  renderSuggestions({
+    input: elements.quickVenueSearch,
+    list: elements.quickVenueOptions,
+    items: venues,
+    selected: setSelectedQuickVenue,
+    query,
+    emptyMessage: "No matching places. Add one from the full drink form.",
+    getDetail: (item) =>
+      !query.trim() && item.name === recentVenue
+        ? `Most recent · ${item.category}`
+        : item.category,
+  });
+}
+
+function setSelectedQuickVenue(name) {
+  selectedQuickVenue = name;
+  elements.quickVenueSearch.value = name;
+  elements.quickVenueSearch.setCustomValidity("");
+  hideSuggestions(elements.quickVenueSearch, elements.quickVenueOptions);
+  updateQuickAddSubmit();
+}
+
+function updateQuickAddSubmit() {
+  elements.quickAddSubmit.disabled =
+    !canSave || !selectedQuickDrink || !selectedQuickVenue;
+}
+
 function closeInfoDialog() {
   if (elements.infoDialog.open) {
     elements.infoDialog.close();
@@ -352,6 +463,23 @@ function closeInfoDialog() {
 function openAppDialog(dialog) {
   lockPageScroll();
   dialog.showModal();
+}
+
+function handleDialogEscape(event) {
+  if (event.key !== "Escape" || event.defaultPrevented) {
+    return;
+  }
+  const openDialog = [
+    elements.dialog,
+    elements.quickAddDialog,
+    elements.infoDialog,
+    elements.managerDialog,
+  ].find((dialog) => dialog.open);
+  if (openDialog) {
+    event.preventDefault();
+    openDialog.close();
+    unlockPageScroll();
+  }
 }
 
 function lockPageScroll() {
@@ -370,6 +498,7 @@ function unlockPageScroll() {
   if (
     lockedScrollY === null ||
     elements.dialog.open ||
+    elements.quickAddDialog.open ||
     elements.infoDialog.open ||
     elements.managerDialog.open
   ) {
@@ -400,31 +529,39 @@ function saveEntry(event) {
     return;
   }
 
-  const priceCents = readPrice(elements.priceInput.value);
+  const existingEntry = editingEntryId
+    ? state.entries.find((entry) => entry.id === editingEntryId)
+    : null;
+  const changedDrink =
+    existingEntry &&
+    existingEntry.drink.toLocaleLowerCase() !== selectedDrink.toLocaleLowerCase();
+  const selectedDrinkDetails = findDrink(state, selectedDrink);
+  if (changedDrink && !selectedDrinkDetails) {
+    showNotice("That saved drink is no longer available. Please choose it again.");
+    return;
+  }
   const details = {
     venue: selectedVenue,
     drink: selectedDrink,
-    priceCents,
-    priceIsEstimate: priceCents !== null && priceIsEstimate && !priceTouched,
+    ...(changedDrink
+      ? {
+          priceCents: selectedDrinkDetails.priceCents,
+          priceIsEstimate: selectedDrinkDetails.priceIsEstimate,
+        }
+      : {}),
     isNonAlcoholic: elements.nonAlcoholicInput.checked,
     didNotFinish: elements.didNotFinishInput.checked,
     notes: elements.notesInput.value.trim(),
     tasteRating: elements.tasteRating.value || null,
     presentationRating: elements.presentationRating.value || null,
-    createdAt: new Date(elements.createdAtInput.value).toISOString(),
+    createdAt: elements.createdAtInput.value
+      ? new Date(elements.createdAtInput.value).toISOString()
+      : new Date().toISOString(),
   };
 
-  let nextState = editingEntryId
+  const nextState = editingEntryId
     ? updateEntry(state, editingEntryId, details)
     : addEntry(state, details);
-
-  if (
-    elements.updateMenuPrice.checked &&
-    priceCents !== null &&
-    details.drink
-  ) {
-    nextState = updateDrinkPrice(nextState, details.drink, priceCents);
-  }
 
   if (commit(nextState)) {
     const message = editingEntryId
@@ -432,6 +569,37 @@ function saveEntry(event) {
       : `${details.drink} added to your log. Cheers!`;
     closeDrinkDialog();
     showNotice(message, "success");
+  }
+}
+
+function saveQuickAdd(event) {
+  event.preventDefault();
+  if (!selectedQuickDrink) {
+    showNotice("Choose a recent drink first.");
+    return;
+  }
+  setSelectionValidity(
+    elements.quickVenueSearch,
+    selectedQuickVenue,
+    state.venues,
+    "Choose a place from the suggestions.",
+  );
+  if (!canSave || !elements.quickAddForm.reportValidity()) {
+    return;
+  }
+
+  if (!findDrink(state, selectedQuickDrink)) {
+    showNotice("That saved drink is no longer available. Close Quick add and try again.");
+    return;
+  }
+
+  if (commit(addEntry(state, {
+    venue: selectedQuickVenue,
+    drink: selectedQuickDrink,
+  }))) {
+    const drinkName = selectedQuickDrink;
+    closeQuickAddDialog();
+    showNotice(`${drinkName} added to your log. Cheers!`, "success");
   }
 }
 
@@ -483,20 +651,16 @@ function saveNewDrink() {
   const input = elements.newDrinkName;
   input.value = input.value.trim();
   input.setCustomValidity(input.value ? "" : "Enter a drink name first.");
-  if (
-    !canSave ||
-    !input.reportValidity() ||
-    !elements.newDrinkPrice.reportValidity()
-  ) {
+  if (!canSave || !input.reportValidity()) {
     return;
   }
 
-  const priceCents = readPrice(elements.newDrinkPrice.value);
+  const category = elements.newDrinkCategory.value;
   const nextState = addDrink(state, {
     name: input.value,
-    category: elements.newDrinkCategory.value,
-    priceCents,
-    priceIsEstimate: priceCents !== null && !newDrinkPriceTouched,
+    category,
+    priceCents: CATEGORY_ESTIMATES_CENTS[category] ?? 1200,
+    priceIsEstimate: true,
     isNonAlcoholic: elements.newDrinkNonAlcoholic.checked,
   });
   const drink =
@@ -506,13 +670,7 @@ function saveNewDrink() {
 
   if (drink && commit(nextState)) {
     setSelectedDrink(drink.name);
-    elements.priceInput.value =
-      drink.priceCents === null ? "" : (drink.priceCents / 100).toFixed(2);
-    priceIsEstimate = drink.priceIsEstimate;
-    priceTouched = false;
     elements.nonAlcoholicInput.checked = drink.isNonAlcoholic;
-    renderPriceHint();
-    renderDefaultPriceChoice();
     closeQuickAdd(elements.drinkQuickAdd, input);
   }
 }
@@ -533,26 +691,11 @@ function setSelectedDrink(name) {
 
 function selectDrink() {
   const drink = findDrink(state, selectedDrink);
-  elements.priceInput.value =
-    drink?.priceCents === null || !drink
-      ? ""
-      : (drink.priceCents / 100).toFixed(2);
-  priceIsEstimate = Boolean(drink?.priceIsEstimate && drink.priceCents !== null);
-  priceTouched = false;
   elements.nonAlcoholicInput.checked = drink?.isNonAlcoholic ?? false;
-  elements.updateMenuPrice.checked = false;
-  renderPriceHint();
-  renderDefaultPriceChoice();
 }
 
 function clearDrinkSelection() {
-  elements.priceInput.value = "";
   elements.nonAlcoholicInput.checked = false;
-  priceIsEstimate = false;
-  priceTouched = false;
-  elements.updateMenuPrice.checked = false;
-  renderPriceHint();
-  renderDefaultPriceChoice();
 }
 
 function setSelectionValidity(input, selectedName, items, message) {
@@ -568,6 +711,7 @@ function render() {
   renderSummary();
   renderHistory();
   document.querySelector("#open-log").disabled = !canSave;
+  document.querySelector("#open-quick-add").disabled = !canSave;
   document.querySelector("#open-menu-manager").disabled = !canSave;
   for (const control of elements.managerDialog.querySelectorAll(
     ".manager-add-form input, .manager-add-form select, .manager-add-form button, #manager-venue-search, #manager-drink-search, #manager-drink-list input, #manager-drink-list button, #manager-hunt-search, #manager-hunt-list button",
@@ -922,7 +1066,8 @@ function handleSuggestionInputKeydown(list) {
     if (event.key === "ArrowDown" && !list.hidden) {
       event.preventDefault();
       list.querySelector("button[role='option']")?.focus();
-    } else if (event.key === "Escape") {
+    } else if (event.key === "Escape" && !list.hidden) {
+      event.preventDefault();
       hideSuggestions(event.currentTarget, list);
     }
   };
@@ -931,25 +1076,24 @@ function handleSuggestionInputKeydown(list) {
 function handleSuggestionListKeydown(event) {
   const options = [...event.currentTarget.querySelectorAll("button[role='option']")];
   const activeIndex = options.indexOf(document.activeElement);
+  const input = event.currentTarget
+    .closest(".autocomplete")
+    ?.querySelector("input");
+  if (!input) {
+    return;
+  }
   if (event.key === "ArrowDown" && activeIndex < options.length - 1) {
     event.preventDefault();
     options[activeIndex + 1]?.focus();
   } else if (event.key === "ArrowUp") {
     event.preventDefault();
     if (activeIndex <= 0) {
-      const input =
-        event.currentTarget.id === "venue-options"
-          ? elements.venueSearch
-          : elements.drinkSearch;
       input.focus();
     } else {
       options[activeIndex - 1]?.focus();
     }
   } else if (event.key === "Escape") {
-    const input =
-      event.currentTarget.id === "venue-options"
-        ? elements.venueSearch
-        : elements.drinkSearch;
+    event.preventDefault();
     hideSuggestions(input, event.currentTarget);
     input.focus();
   }
@@ -1257,10 +1401,6 @@ function handleQuickAddEnter(action) {
 
 function updateNewDrinkSuggestion() {
   const category = elements.newDrinkCategory.value;
-  if (!newDrinkPriceTouched) {
-    const cents = CATEGORY_ESTIMATES_CENTS[category] ?? 1200;
-    elements.newDrinkPrice.value = (cents / 100).toFixed(2);
-  }
   elements.newDrinkNonAlcoholic.checked = isNonAlcoholicCategory(category);
 }
 
@@ -1410,45 +1550,6 @@ function readPrice(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0 || amount > 9999.99) {
     throw new TypeError("Enter a price between $0.00 and $9,999.99.");
-  }
-  return Math.round(amount * 100);
-}
-
-function renderPriceHint() {
-  const drink = findDrink(state, selectedDrink);
-  if (!elements.priceInput.value) {
-    elements.priceHint.textContent =
-      "No menu value entered; it won't add to the total.";
-  } else if (priceIsEstimate && !priceTouched) {
-    elements.priceHint.textContent =
-      "Starting estimate. Edit it to match the shipboard menu.";
-  } else if (drink?.priceIsEstimate) {
-    elements.priceHint.textContent =
-      "Value entered by you. You can also update this drink's default.";
-  } else {
-    elements.priceHint.textContent = "Menu value entered by you.";
-  }
-}
-
-function renderDefaultPriceChoice() {
-  const drink = findDrink(state, selectedDrink);
-  const enteredPrice = parsePriceOrNull(elements.priceInput.value);
-  elements.updatePriceRow.hidden =
-    !drink ||
-    enteredPrice === null ||
-    enteredPrice === drink.priceCents;
-  if (elements.updatePriceRow.hidden) {
-    elements.updateMenuPrice.checked = false;
-  }
-}
-
-function parsePriceOrNull(value) {
-  if (value === "") {
-    return null;
-  }
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0 || amount > 9999.99) {
-    return null;
   }
   return Math.round(amount * 100);
 }

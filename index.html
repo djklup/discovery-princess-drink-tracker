@@ -87,11 +87,17 @@
         <p class="estimate-note" id="estimate-note" hidden></p>
       </section>
 
-      <button class="primary-button log-button" id="open-log" type="button">
-        <span class="button-plus" aria-hidden="true">＋</span>
-        <span>Log a drink</span>
-        <span class="button-cheers" aria-hidden="true">🥂</span>
-      </button>
+      <div class="log-button-row">
+        <button class="primary-button log-button" id="open-log" type="button">
+          <span class="button-plus" aria-hidden="true">＋</span>
+          <span>Log a drink</span>
+          <span class="button-cheers" aria-hidden="true">🥂</span>
+        </button>
+        <button class="quick-add-home-button" id="open-quick-add" type="button">
+          <span aria-hidden="true">↻</span>
+          <span>Quick add</span>
+        </button>
+      </div>
       <button class="manage-menu-button" id="open-menu-manager" type="button">
         <span aria-hidden="true">⚙</span>
         Manage places, drinks &amp; cocktail hunt
@@ -120,7 +126,7 @@
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
         <button class="app-info-button" id="open-app-info" type="button">
-          Sip Deck <span id="app-version">v0.7</span> · Add to Home Screen
+          Sip Deck <span id="app-version">v0.8</span> · Add to Home Screen
         </button>
       </footer>
     </main>
@@ -181,32 +187,22 @@
                 <option>Coffee &amp; tea</option>
                 <option>Other drinks</option>
               </select>
-              <label class="visually-hidden" for="new-drink-price">Estimated drink price in USD</label>
-              <div class="price-input-wrap quick-price">
-                <span aria-hidden="true">$</span>
-                <input id="new-drink-price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" aria-label="Estimated drink price in USD">
-              </div>
               <label class="check-row quick-check" for="new-drink-nonalcoholic">
                 <input id="new-drink-nonalcoholic" type="checkbox">
                 <span>Non-alcoholic</span>
               </label>
               <button class="small-button" id="save-new-drink" type="button">Add drink</button>
               <button class="cancel-button" id="cancel-drink-add" type="button" aria-label="Cancel adding a drink">Cancel</button>
-              <p class="quick-add-hint">The price starts as an estimate; you can adjust it.</p>
+              <p class="quick-add-hint">New drink values are estimates. Update them in the menu manager.</p>
             </div>
           </div>
 
-          <div class="field price-field">
-            <label for="price-input">Menu value <span class="optional">(USD)</span></label>
-            <div class="price-input-wrap">
-              <span aria-hidden="true">$</span>
-              <input id="price-input" name="price" type="number" min="0" max="9999.99" step="0.01" inputmode="decimal" placeholder="0.00">
-            </div>
-            <p class="field-hint" id="price-hint">An estimated price will be filled in when you choose a drink.</p>
-            <label class="check-row update-price-row" id="update-price-row" for="update-menu-price" hidden>
-              <input id="update-menu-price" type="checkbox">
-              <span>Use this as the drink's new default value</span>
-            </label>
+          <div class="entry-primary-actions">
+            <button class="primary-button submit-button" id="submit-entry" type="submit">Log drink</button>
+          </div>
+          <div class="optional-details-heading">
+            <p class="eyebrow">OPTIONAL DETAILS</p>
+            <p>What and where are all you need to log a drink.</p>
           </div>
 
           <label class="check-row nonalcoholic-row" for="nonalcoholic-input">
@@ -229,7 +225,7 @@
 
           <div class="field date-field">
             <label for="created-at-input">When was it?</label>
-            <input id="created-at-input" class="search-input" name="createdAt" type="datetime-local" required>
+            <input id="created-at-input" class="search-input" name="createdAt" type="datetime-local">
             <p class="field-hint">You can change the date and time if you're logging it later.</p>
           </div>
 
@@ -264,7 +260,37 @@
             <button class="danger-button" id="delete-entry" type="button" hidden>Delete</button>
             <span class="action-spacer"></span>
             <button class="secondary-button" id="cancel-dialog" type="button">Cancel</button>
-            <button class="primary-button submit-button" id="submit-entry" type="submit">Log drink</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog class="drink-dialog quick-dialog" id="quick-add-dialog" aria-labelledby="quick-add-title">
+      <div class="dialog-card quick-add-card">
+        <header class="dialog-heading">
+          <div>
+            <p class="eyebrow">YOUR RECENT SIPS</p>
+            <h2 id="quick-add-title">Quick add</h2>
+          </div>
+          <button class="icon-button" id="close-quick-add" type="button" aria-label="Close quick add" autofocus>×</button>
+        </header>
+
+        <form id="quick-add-form">
+          <fieldset class="quick-drink-fieldset">
+            <legend>Choose a recent drink</legend>
+            <ul class="quick-drink-list" id="quick-drink-list" aria-label="Ten most recent unique drinks"></ul>
+          </fieldset>
+          <div class="field quick-venue-field">
+            <label for="quick-venue-search">Where?</label>
+            <div class="autocomplete">
+              <input id="quick-venue-search" class="search-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-venue-options" placeholder="Choose a place" autocomplete="off" required>
+              <div class="suggestion-list" id="quick-venue-options" role="listbox" aria-label="Matching places" hidden></div>
+            </div>
+          </div>
+          <p class="quick-add-value-note">Uses the saved menu value. You can change values in the menu manager.</p>
+          <div class="dialog-actions quick-add-actions">
+            <button class="secondary-button" id="cancel-quick-add" type="button">Cancel</button>
+            <button class="primary-button submit-button" id="submit-quick-add" type="submit" disabled>Log drink</button>
           </div>
         </form>
       </div>
@@ -279,7 +305,7 @@
           </div>
           <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information" autofocus>×</button>
         </header>
-        <p class="about-version">App version <strong id="app-info-version">v0.7</strong></p>
+        <p class="about-version">App version <strong id="app-info-version">v0.8</strong></p>
         <section class="install-instructions" aria-labelledby="ios-install-title">
           <h3 id="ios-install-title">iPhone or iPad</h3>
           <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>

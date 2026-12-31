@@ -145,6 +145,34 @@ export function findDrink(state, name) {
   return state.drinks.find((drink) => sameName(drink.name, name)) ?? null;
 }
 
+export function getRecentDrinks(state, limit = 10) {
+  if (!Number.isInteger(limit) || limit < 0) {
+    throw new RangeError("Recent drink limit must be a non-negative integer.");
+  }
+  if (limit === 0) {
+    return [];
+  }
+
+  const recent = [];
+  const seen = new Set();
+  for (const entry of getNewestEntries(state)) {
+    const key = entry.drink.toLocaleLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+
+    const drink = findDrink(state, entry.drink);
+    if (drink) {
+      recent.push(drink);
+      if (recent.length === limit) {
+        return recent;
+      }
+    }
+  }
+  return recent;
+}
+
 export function addEntry(state, details) {
   return { ...state, entries: [...state.entries, createEntry(state, details)] };
 }
