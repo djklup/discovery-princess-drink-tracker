@@ -24,7 +24,19 @@
         <p class="intro">Every sip, a little vacation memory.</p>
       </header>
 
-      <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+      <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+
+      <div class="log-button-row">
+        <button class="primary-button log-button" id="open-log" type="button">
+          <span class="button-plus" aria-hidden="true">＋</span>
+          <span>Log a drink</span>
+          <span class="button-cheers" aria-hidden="true">🥂</span>
+        </button>
+        <button class="quick-add-home-button" id="open-quick-add" type="button">
+          <span aria-hidden="true">↻</span>
+          <span>Quick add</span>
+        </button>
+      </div>
 
       <section class="summary-panel" aria-labelledby="summary-title">
         <div class="summary-heading">
@@ -44,7 +56,7 @@
           <span class="total-caption">Cheers to the good stuff!</span>
         </div>
 
-        <div class="stats-grid" aria-label="Drink details">
+        <div class="stats-grid" aria-label="Key drink details">
           <article class="stat-card stat-card--blue">
             <span class="stat-icon" aria-hidden="true">✨</span>
             <p class="stat-number" id="different-drinks">0</p>
@@ -54,11 +66,6 @@
             <span class="stat-icon" aria-hidden="true">⚓</span>
             <p class="stat-number" id="different-venues">0</p>
             <p class="stat-label">Places visited</p>
-          </article>
-          <article class="stat-card stat-card--mint">
-            <span class="stat-icon" aria-hidden="true">🥤</span>
-            <p class="stat-number" id="nonalcoholic-count">0</p>
-            <p class="stat-label">Non-alcoholic sips</p>
           </article>
           <article class="stat-card stat-card--coral">
             <span class="stat-icon stat-dollar" aria-hidden="true">$</span>
@@ -70,34 +77,36 @@
             <p class="stat-number" id="unfinished-count">0</p>
             <p class="stat-label">Drinks not finished</p>
           </article>
-          <article class="stat-card stat-card--gold">
-            <span class="stat-icon" aria-hidden="true">✦</span>
-            <p class="stat-number specialty-progress" id="specialty-progress">0 / 0</p>
-            <p class="stat-label">Cocktail hunt</p>
-            <p class="stat-detail">Unique named picks from five sample menus</p>
-          </article>
-          <article class="stat-card stat-card--blue">
-            <span class="stat-icon" aria-hidden="true">↗</span>
-            <p class="stat-number" id="average-per-day">0</p>
-            <p class="stat-label">Avg. drinks / day</p>
-            <p class="stat-detail" id="average-period">after first log</p>
-          </article>
         </div>
-        <p class="collection-caveat">Based on five published sample menus; selections can change or vary by ship.</p>
+        <details class="more-stats">
+          <summary class="more-stats-summary">
+            <span>More stats</span>
+            <span class="more-stats-progress">Cocktail hunt <strong id="specialty-summary">0 / 0</strong></span>
+          </summary>
+          <div class="stats-grid more-stats-grid" aria-label="More drink details">
+            <article class="stat-card stat-card--mint">
+              <span class="stat-icon" aria-hidden="true">🥤</span>
+              <p class="stat-number" id="nonalcoholic-count">0</p>
+              <p class="stat-label">Non-alcoholic sips</p>
+            </article>
+            <article class="stat-card stat-card--gold">
+              <span class="stat-icon" aria-hidden="true">✦</span>
+              <p class="stat-number specialty-progress" id="specialty-progress">0 / 0</p>
+              <p class="stat-label">Cocktail hunt</p>
+              <p class="stat-detail">Unique named picks from five sample menus</p>
+            </article>
+            <article class="stat-card stat-card--blue">
+              <span class="stat-icon" aria-hidden="true">↗</span>
+              <p class="stat-number" id="average-per-day">0</p>
+              <p class="stat-label">Avg. drinks / day</p>
+              <p class="stat-detail" id="average-period">after first log</p>
+            </article>
+          </div>
+          <p class="collection-caveat">Based on five published sample menus; selections can change or vary by ship.</p>
+        </details>
         <p class="estimate-note" id="estimate-note" hidden></p>
       </section>
 
-      <div class="log-button-row">
-        <button class="primary-button log-button" id="open-log" type="button">
-          <span class="button-plus" aria-hidden="true">＋</span>
-          <span>Log a drink</span>
-          <span class="button-cheers" aria-hidden="true">🥂</span>
-        </button>
-        <button class="quick-add-home-button" id="open-quick-add" type="button">
-          <span aria-hidden="true">↻</span>
-          <span>Quick add</span>
-        </button>
-      </div>
       <button class="manage-menu-button" id="open-menu-manager" type="button">
         <span aria-hidden="true">⚙</span>
         Manage places, drinks &amp; cocktail hunt
@@ -126,7 +135,7 @@
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
         <button class="app-info-button" id="open-app-info" type="button">
-          Sip Deck <span id="app-version">v0.8</span> · Add to Home Screen
+          Sip Deck <span id="app-version">v0.9</span> · Add to Home Screen
         </button>
       </footer>
     </main>
@@ -200,61 +209,64 @@
           <div class="entry-primary-actions">
             <button class="primary-button submit-button" id="submit-entry" type="submit">Log drink</button>
           </div>
-          <div class="optional-details-heading">
-            <p class="eyebrow">OPTIONAL DETAILS</p>
-            <p>What and where are all you need to log a drink.</p>
-          </div>
-
-          <label class="check-row nonalcoholic-row" for="nonalcoholic-input">
-            <input id="nonalcoholic-input" type="checkbox">
-            <span>
-              <strong>Non-alcoholic</strong>
-              <small>Mark this sip as alcohol-free</small>
-            </span>
-            <span class="check-decoration" aria-hidden="true">🌿</span>
-          </label>
-
-          <label class="check-row unfinished-row" for="did-not-finish-input">
-            <input id="did-not-finish-input" type="checkbox">
-            <span>
-              <strong>I didn't finish this drink</strong>
-              <small>Keep it in your log and count it here</small>
-            </span>
-            <span class="check-decoration" aria-hidden="true">◷</span>
-          </label>
-
-          <div class="field date-field">
-            <label for="created-at-input">When was it?</label>
-            <input id="created-at-input" class="search-input" name="createdAt" type="datetime-local">
-            <p class="field-hint">You can change the date and time if you're logging it later.</p>
-          </div>
-
-          <fieldset class="rating-fieldset">
-            <legend>Rate this drink <span class="optional">(optional)</span></legend>
-            <div class="rating-grid">
-              <label for="taste-rating">Taste
-                <select id="taste-rating" name="tasteRating">
-                  <option value="">Not rated</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
+          <details class="optional-details" id="optional-details">
+            <summary class="optional-details-summary">
+              <span>Optional details</span>
+              <small>Date, finish status, ratings, or a note</small>
+            </summary>
+            <div class="optional-details-content">
+              <label class="check-row nonalcoholic-row" for="nonalcoholic-input">
+                <input id="nonalcoholic-input" type="checkbox">
+                <span>
+                  <strong>Non-alcoholic</strong>
+                  <small>Mark this sip as alcohol-free</small>
+                </span>
+                <span class="check-decoration" aria-hidden="true">🌿</span>
               </label>
-              <label for="presentation-rating">Presentation
-                <select id="presentation-rating" name="presentationRating">
-                  <option value="">Not rated</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
+
+              <label class="check-row unfinished-row" for="did-not-finish-input">
+                <input id="did-not-finish-input" type="checkbox">
+                <span>
+                  <strong>I didn't finish this drink</strong>
+                  <small>Keep it in your log and count it here</small>
+                </span>
+                <span class="check-decoration" aria-hidden="true">◷</span>
               </label>
+
+              <div class="field date-field">
+                <label for="created-at-input">When was it?</label>
+                <input id="created-at-input" class="search-input" name="createdAt" type="datetime-local">
+                <p class="field-hint">You can change the date and time if you're logging it later.</p>
+              </div>
+
+              <fieldset class="rating-fieldset">
+                <legend>Rate this drink <span class="optional">(optional)</span></legend>
+                <div class="rating-grid">
+                  <label for="taste-rating">Taste
+                    <select id="taste-rating" name="tasteRating">
+                      <option value="">Not rated</option>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </label>
+                  <label for="presentation-rating">Presentation
+                    <select id="presentation-rating" name="presentationRating">
+                      <option value="">Not rated</option>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="field notes-field">
+                <label for="notes-input">A note for later <span class="optional">(optional)</span></label>
+                <textarea id="notes-input" name="notes" rows="2" maxlength="280" placeholder="Favorite flavor? Who were you with?"></textarea>
+              </div>
             </div>
-          </fieldset>
-
-          <div class="field notes-field">
-            <label for="notes-input">A note for later <span class="optional">(optional)</span></label>
-            <textarea id="notes-input" name="notes" rows="2" maxlength="280" placeholder="Favorite flavor? Who were you with?"></textarea>
-          </div>
+          </details>
 
           <div class="dialog-actions">
             <button class="danger-button" id="delete-entry" type="button" hidden>Delete</button>
@@ -282,6 +294,7 @@
           </fieldset>
           <div class="field quick-venue-field">
             <label for="quick-venue-search">Where?</label>
+            <button class="recent-venue-button" id="use-recent-venue" type="button" hidden></button>
             <div class="autocomplete">
               <input id="quick-venue-search" class="search-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-venue-options" placeholder="Choose a place" autocomplete="off" required>
               <div class="suggestion-list" id="quick-venue-options" role="listbox" aria-label="Matching places" hidden></div>
@@ -305,7 +318,7 @@
           </div>
           <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information" autofocus>×</button>
         </header>
-        <p class="about-version">App version <strong id="app-info-version">v0.8</strong></p>
+        <p class="about-version">App version <strong id="app-info-version">v0.9</strong></p>
         <section class="install-instructions" aria-labelledby="ios-install-title">
           <h3 id="ios-install-title">iPhone or iPad</h3>
           <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>

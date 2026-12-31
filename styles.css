@@ -130,6 +130,10 @@ h1 {
 }
 
 .notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0 0 13px;
   padding: 12px 14px;
   border: 1px solid #f3c8bd;
@@ -138,6 +142,24 @@ h1 {
   color: #865147;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.notice-message {
+  min-width: 0;
+  flex: 1;
+}
+
+.notice-action {
+  min-height: 36px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: #fff;
+  color: #3d715e;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
 }
 
 .notice[data-kind="success"] {
@@ -361,6 +383,62 @@ h2 {
   color: #8998a5;
   font-size: 10px;
   line-height: 1.4;
+}
+
+.more-stats {
+  margin-top: 10px;
+}
+
+.more-stats-summary {
+  position: relative;
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 25px 8px 2px;
+  border-top: 1px solid #e9f0f4;
+  color: #668296;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.more-stats-summary::-webkit-details-marker,
+.optional-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-stats-summary::after,
+.optional-details-summary::after {
+  position: absolute;
+  right: 3px;
+  color: #84a1b1;
+  content: "⌄";
+  font-size: 16px;
+  transition: transform 140ms ease;
+}
+
+.more-stats[open] > .more-stats-summary::after,
+.optional-details[open] > .optional-details-summary::after {
+  transform: rotate(180deg);
+}
+
+.more-stats-progress {
+  min-width: 0;
+  margin-left: auto;
+  color: #9a7a5a;
+  font-size: 10px;
+  text-align: right;
+}
+
+.more-stats-progress strong {
+  color: #836344;
+  white-space: nowrap;
+}
+
+.more-stats-grid {
+  margin-top: 2px;
 }
 
 .log-button-row {
@@ -801,17 +879,37 @@ h2 {
   width: 100%;
 }
 
-.optional-details-heading {
+.optional-details {
   margin: 0 0 14px;
-  padding-top: 13px;
   border-top: 1px solid #e9f0f4;
 }
 
-.optional-details-heading p:last-child {
-  margin: 4px 0 0;
+.optional-details-summary {
+  position: relative;
+  display: flex;
+  min-height: 51px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 28px 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.optional-details-summary > span {
+  color: #405366;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.optional-details-summary > small {
   color: #8293a3;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10px;
+}
+
+.optional-details-content {
+  padding-bottom: 8px;
 }
 
 .quick-add-card .dialog-heading {
@@ -882,6 +980,21 @@ h2 {
 
 .quick-venue-field {
   margin-bottom: 10px;
+}
+
+.recent-venue-button {
+  width: 100%;
+  min-height: 38px;
+  margin: 0 0 7px;
+  padding: 7px 10px;
+  border: 1px solid #dce9ef;
+  border-radius: 10px;
+  background: #f2f8fb;
+  color: #527c91;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
 }
 
 .quick-add-value-note {

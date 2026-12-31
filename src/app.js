@@ -39,6 +39,7 @@ const elements = {
   tasteRating: document.querySelector("#taste-rating"),
   presentationRating: document.querySelector("#presentation-rating"),
   createdAtInput: document.querySelector("#created-at-input"),
+  optionalDetails: document.querySelector("#optional-details"),
   notesInput: document.querySelector("#notes-input"),
   venueQuickAdd: document.querySelector("#venue-quick-add"),
   newVenueName: document.querySelector("#new-venue-name"),
@@ -52,6 +53,7 @@ const elements = {
   quickAddDialog: document.querySelector("#quick-add-dialog"),
   quickAddForm: document.querySelector("#quick-add-form"),
   quickDrinkList: document.querySelector("#quick-drink-list"),
+  quickRecentVenue: document.querySelector("#use-recent-venue"),
   quickVenueSearch: document.querySelector("#quick-venue-search"),
   quickVenueOptions: document.querySelector("#quick-venue-options"),
   quickAddSubmit: document.querySelector("#submit-quick-add"),
@@ -86,6 +88,7 @@ const elements = {
   managerHuntSearch: document.querySelector("#manager-hunt-search"),
   managerHuntList: document.querySelector("#manager-hunt-list"),
   managerHuntCount: document.querySelector("#manager-hunt-count"),
+  specialtySummary: document.querySelector("#specialty-summary"),
 };
 
 let state;
@@ -127,6 +130,12 @@ document.addEventListener("keydown", handleDialogEscape);
 document.querySelector("#open-quick-add").addEventListener("click", openQuickAddDialog);
 document.querySelector("#close-quick-add").addEventListener("click", closeQuickAddDialog);
 document.querySelector("#cancel-quick-add").addEventListener("click", closeQuickAddDialog);
+elements.quickRecentVenue.addEventListener("click", () => {
+  const recentVenue = elements.quickRecentVenue.dataset.venue;
+  if (recentVenue) {
+    setSelectedQuickVenue(recentVenue);
+  }
+});
 elements.quickAddDialog.addEventListener("click", (event) => {
   if (event.target === elements.quickAddDialog) {
     closeQuickAddDialog();
@@ -142,6 +151,7 @@ elements.quickVenueSearch.addEventListener("focus", () => {
 elements.quickVenueSearch.addEventListener("input", () => {
   selectedQuickVenue = "";
   elements.quickVenueSearch.setCustomValidity("");
+  updateQuickRecentVenueChoice();
   updateQuickAddSubmit();
   renderQuickVenueOptions();
 });
@@ -320,6 +330,7 @@ function openDrinkDialog(entry = null) {
   elements.didNotFinishInput.checked = entry?.didNotFinish ?? false;
   elements.tasteRating.value = entry?.tasteRating ?? "";
   elements.presentationRating.value = entry?.presentationRating ?? "";
+  elements.optionalDetails.open = Boolean(entry);
   elements.createdAtInput.max = toDateTimeLocal(new Date());
   elements.createdAtInput.value = toDateTimeLocal(
     entry?.createdAt ? new Date(entry.createdAt) : new Date(),
@@ -360,6 +371,7 @@ function openQuickAddDialog() {
   elements.quickAddForm.reset();
   elements.quickVenueSearch.setCustomValidity("");
   renderQuickAddDrinks();
+  renderQuickRecentVenueChoice();
   hideSuggestions(elements.quickVenueSearch, elements.quickVenueOptions);
   updateQuickAddSubmit();
   openAppDialog(elements.quickAddDialog);
@@ -399,6 +411,21 @@ function renderQuickAddDrinks() {
     item.append(button);
     elements.quickDrinkList.append(item);
   }
+}
+
+function renderQuickRecentVenueChoice() {
+  const recentVenue = getNewestEntries(state)[0]?.venue ?? "";
+  elements.quickRecentVenue.dataset.venue = recentVenue;
+  elements.quickRecentVenue.textContent = recentVenue
+    ? `Use recent place: ${recentVenue}`
+    : "";
+  updateQuickRecentVenueChoice();
+}
+
+function updateQuickRecentVenueChoice() {
+  const recentVenue = elements.quickRecentVenue.dataset.venue;
+  elements.quickRecentVenue.hidden =
+    !recentVenue || selectedQuickVenue === recentVenue;
 }
 
 function selectQuickDrink(event) {
@@ -445,6 +472,7 @@ function setSelectedQuickVenue(name) {
   elements.quickVenueSearch.value = name;
   elements.quickVenueSearch.setCustomValidity("");
   hideSuggestions(elements.quickVenueSearch, elements.quickVenueOptions);
+  updateQuickRecentVenueChoice();
   updateQuickAddSubmit();
 }
 
@@ -559,16 +587,26 @@ function saveEntry(event) {
       : new Date().toISOString(),
   };
 
+  const isNewEntry = !editingEntryId;
   const nextState = editingEntryId
     ? updateEntry(state, editingEntryId, details)
     : addEntry(state, details);
+  const addedEntry = isNewEntry
+    ? nextState.entries[nextState.entries.length - 1]
+    : null;
 
   if (commit(nextState)) {
     const message = editingEntryId
       ? "Your drink log is all tidied up."
       : `${details.drink} added to your log. Cheers!`;
     closeDrinkDialog();
-    showNotice(message, "success");
+    showNotice(
+      message,
+      "success",
+      addedEntry
+        ? { label: "Undo", onClick: () => undoAddedEntry(addedEntry.id) }
+        : null,
+    );
   }
 }
 
@@ -593,13 +631,19 @@ function saveQuickAdd(event) {
     return;
   }
 
-  if (commit(addEntry(state, {
+  const nextState = addEntry(state, {
     venue: selectedQuickVenue,
     drink: selectedQuickDrink,
-  }))) {
+  });
+  const addedEntry = nextState.entries[nextState.entries.length - 1];
+  if (commit(nextState)) {
     const drinkName = selectedQuickDrink;
     closeQuickAddDialog();
-    showNotice(`${drinkName} added to your log. Cheers!`, "success");
+    showNotice(
+      `${drinkName} added to your log. Cheers!`,
+      "success",
+      { label: "Undo", onClick: () => undoAddedEntry(addedEntry.id) },
+    );
   }
 }
 
@@ -624,6 +668,17 @@ function deleteEntryById(id) {
       closeDrinkDialog();
     }
     showNotice("Drink removed from your log.", "success");
+  }
+}
+
+function undoAddedEntry(id) {
+  const entry = state.entries.find((item) => item.id === id);
+  if (!entry || !canSave) {
+    return;
+  }
+
+  if (commit(removeEntry(state, id))) {
+    showNotice(`${entry.drink} removed from your log.`, "success");
   }
 }
 
@@ -1124,6 +1179,8 @@ function renderSummary() {
   );
   document.querySelector("#entry-count").textContent = String(summary.drinkCount);
   document.querySelector("#specialty-progress").textContent =
+    `${summary.specialtyCocktailsTried} / ${summary.specialtyCocktailCount}`;
+  elements.specialtySummary.textContent =
     `${summary.specialtyCocktailsTried} / ${summary.specialtyCocktailCount}`;
 
   const average = getAverageDrinksPerDay(state.entries);
@@ -1645,14 +1702,25 @@ function commit(nextState) {
   return true;
 }
 
-function showNotice(message, kind = "error") {
+function showNotice(message, kind = "error", action = null) {
   clearTimeout(noticeTimeout);
-  elements.notice.textContent = message;
+  const messageElement = document.createElement("span");
+  messageElement.className = "notice-message";
+  messageElement.textContent = message;
+  elements.notice.replaceChildren(messageElement);
+  if (action) {
+    const actionButton = document.createElement("button");
+    actionButton.type = "button";
+    actionButton.className = "notice-action";
+    actionButton.textContent = action.label;
+    actionButton.addEventListener("click", action.onClick, { once: true });
+    elements.notice.append(actionButton);
+  }
   elements.notice.dataset.kind = kind;
   elements.notice.hidden = false;
   if (kind === "success") {
     noticeTimeout = setTimeout(() => {
       elements.notice.hidden = true;
-    }, 3500);
+    }, action ? 6500 : 3500);
   }
 }
