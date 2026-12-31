@@ -140,7 +140,7 @@
       <footer class="app-footer">
         <p>Your log stays on this device and works offline.</p>
         <button class="app-info-button" id="open-app-info" type="button">
-          Sip Deck <span id="app-version">v0.10</span> · Add to Home Screen
+          Sip Deck <span id="app-version">v0.11</span> · Add to Home Screen
         </button>
       </footer>
     </main>
@@ -334,16 +334,21 @@
 
         <section class="leaderboard-account" aria-labelledby="leaderboard-form-title">
           <h3 id="leaderboard-form-title">Join the leaderboard</h3>
-          <p id="leaderboard-form-note">Browse without an account. Publishing uses an email sign-in link; no password is needed.</p>
+          <p id="leaderboard-form-note">Browse without an account. Publishing uses a one-time email code; no password is needed.</p>
           <form id="leaderboard-form">
             <div class="field" id="leaderboard-email-field">
               <label for="leaderboard-email">Sign-in email</label>
               <input id="leaderboard-email" type="email" autocomplete="email" maxlength="254" required>
             </div>
-            <div class="field">
+            <div class="field" id="leaderboard-name-field">
               <label for="leaderboard-display-name">Public display name</label>
-              <input id="leaderboard-display-name" type="text" minlength="2" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9 _-]{1,23}" autocomplete="nickname" aria-describedby="leaderboard-name-hint" required>
+              <input id="leaderboard-display-name" type="text" minlength="2" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9 _\-]{1,23}" autocomplete="nickname" aria-describedby="leaderboard-name-hint" required>
               <small class="leaderboard-hint" id="leaderboard-name-hint">2–24 characters: letters, numbers, spaces, _ or -.</small>
+            </div>
+            <div class="field" id="leaderboard-code-field" hidden>
+              <label for="leaderboard-code">Six-digit email code</label>
+              <input id="leaderboard-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" aria-describedby="leaderboard-code-hint">
+              <small class="leaderboard-hint" id="leaderboard-code-hint">Open your email, copy the code, and return here. Don’t tap a sign-in link.</small>
             </div>
             <label class="check-row leaderboard-consent" id="leaderboard-consent-field" for="leaderboard-consent">
               <input id="leaderboard-consent" type="checkbox" required>
@@ -353,8 +358,12 @@
               <input id="leaderboard-device-switch" type="checkbox" required>
               <span>Replace the published totals with this device’s local totals.</span>
             </label>
-            <button class="primary-button submit-button" id="leaderboard-submit" type="submit">Email me a sign-in link</button>
+            <button class="primary-button submit-button" id="leaderboard-submit" type="submit">Send sign-in code</button>
           </form>
+          <div class="leaderboard-code-actions">
+            <button class="text-button" id="leaderboard-resend-code" type="button" hidden>Send another code</button>
+            <button class="text-button" id="leaderboard-change-email" type="button" hidden>Use a different email</button>
+          </div>
           <button class="danger-button leaderboard-stop-sharing" id="leaderboard-stop-sharing" type="button" hidden>Stop sharing &amp; remove my stats</button>
         </section>
 
@@ -371,7 +380,7 @@
           </div>
           <button class="icon-button" id="close-app-info" type="button" aria-label="Close app information" autofocus>×</button>
         </header>
-        <p class="about-version">App version <strong id="app-info-version">v0.10</strong></p>
+        <p class="about-version">App version <strong id="app-info-version">v0.11</strong></p>
         <section class="install-instructions" aria-labelledby="ios-install-title">
           <h3 id="ios-install-title">iPhone or iPad</h3>
           <p>Open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Tap <strong>Add</strong> to finish.</p>

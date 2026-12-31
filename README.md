@@ -23,16 +23,26 @@ Open `http://localhost:8000` in your browser. The core tracker has no runtime de
 
 ## Optional public leaderboard (Supabase)
 
-The public leaderboard is optional. Logging, history, and summaries continue to work offline and stay on the device. Opening the leaderboard requires an internet connection. Anyone can browse the board; publishing requires an email sign-in link and a separate opt-in.
+The public leaderboard is optional. Logging, history, and summaries continue to work offline and stay on the device. Opening the leaderboard requires an internet connection. Anyone can browse the board; publishing requires a six-digit email sign-in code entered in the app and a separate opt-in.
 
 Only the chosen display name and aggregate totals (total drinks, unique drinks, and unique places) are public. Email, account ID, and a private source-device ID are not exposed by the public view. Emails are used by Supabase Auth for sign-in and are not shown on the board. Individual entries, notes, ratings, prices, and drink history are never uploaded. Each device has its own local log; signing in on another device does not merge its history. The app will not overwrite an account's published totals from a different device unless you explicitly confirm the switch. Counts are based on local data, so the board is for fun rather than verification.
 
 ### Configure the Supabase project
 
 1. In the Supabase project, open **SQL Editor**, paste the contents of [`supabase/leaderboard.sql`](./supabase/leaderboard.sql), and run it. The script creates the profile table, owner-only write policies, and a public view that excludes account and device IDs.
-2. In **Authentication → URL Configuration**, set the **Site URL** to `https://djklup.github.io/discovery-princess-drink-tracker/` and add that exact URL to **Redirect URLs**. For local testing, also allow `http://localhost:8000/`.
-3. Ensure email sign-in is enabled for the project. Supabase's default email delivery may have provider limits; configure custom SMTP in Supabase if delivery is insufficient for your use.
-4. The project URL and browser-safe publishable key are configured in [`src/supabase-config.js`](./src/supabase-config.js). Publishable keys are designed to be visible in browser code; never place a Supabase secret or legacy `service_role` key there. Access is constrained by the SQL row-level security policies.
+2. In **Authentication → URL Configuration**, keep the **Site URL** set to `https://djklup.github.io/discovery-princess-drink-tracker/`. The code-entry flow does not use a redirect, so previously added redirect URLs can stay as they are.
+3. In **Authentication → Email Templates**, edit both **Magic link or OTP** and **Confirm sign up** to send a code. Include `{{ .Token }}` and remove `{{ .ConfirmationURL }}`. For example, use this body in both templates:
+
+   ```html
+   <h2>Sip Deck sign-in code</h2>
+   <p>Enter this six-digit code in Sip Deck:</p>
+   <p style="font-size: 24px; font-weight: 700; letter-spacing: 4px;">{{ .Token }}</p>
+   <p>If you did not request this code, you can ignore this email.</p>
+   ```
+
+   Updating both templates ensures returning users and new/unconfirmed users receive a code. In the app, enter that code after switching back from Mail—do not tap an email link.
+4. Ensure email sign-in is enabled for the project. Supabase's default email delivery may have provider limits; configure custom SMTP in Supabase if delivery is insufficient for your use.
+5. The project URL and browser-safe publishable key are configured in [`src/supabase-config.js`](./src/supabase-config.js). Publishable keys are designed to be visible in browser code; never place a Supabase secret or legacy `service_role` key there. Access is constrained by the SQL row-level security policies.
 
 The leaderboard SDK loads only when the leaderboard is opened, so a network or Supabase issue does not prevent the offline tracker from starting.
 

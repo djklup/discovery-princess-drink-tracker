@@ -63,7 +63,12 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     formNote: document.querySelector("#leaderboard-form-note"),
     emailField: document.querySelector("#leaderboard-email-field"),
     emailInput: document.querySelector("#leaderboard-email"),
+    nameField: document.querySelector("#leaderboard-name-field"),
     nameInput: document.querySelector("#leaderboard-display-name"),
+    codeField: document.querySelector("#leaderboard-code-field"),
+    codeInput: document.querySelector("#leaderboard-code"),
+    resendCodeButton: document.querySelector("#leaderboard-resend-code"),
+    changeEmailButton: document.querySelector("#leaderboard-change-email"),
     consentField: document.querySelector("#leaderboard-consent-field"),
     consentInput: document.querySelector("#leaderboard-consent"),
     deviceSwitchField: document.querySelector(
@@ -77,6 +82,7 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
   let session = null;
   let ownProfile = null;
   let sourceMismatch = false;
+  let lastAwaitingCode = false;
   let busy = false;
 
   elements.openButton.addEventListener("click", () => {
@@ -90,6 +96,21 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
   elements.form.addEventListener("submit", (event) => {
     event.preventDefault();
     void submitProfile();
+  });
+  elements.codeInput.addEventListener("input", () => {
+    elements.codeInput.value = elements.codeInput.value
+      .replace(/\D/g, "")
+      .slice(0, 6);
+  });
+  elements.resendCodeButton.addEventListener("click", () => {
+    void resendCode();
+  });
+  elements.changeEmailButton.addEventListener("click", () => {
+    clearPendingEnrollment();
+    lastAwaitingCode = false;
+    elements.codeInput.value = "";
+    renderAccount();
+    setStatus("Enter the email address you want to use.", "info");
   });
   elements.stopButton.addEventListener("click", () => {
     void stopSharing();
@@ -230,21 +251,38 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     setBusy(true);
     try {
       if (!session) {
-        const email = elements.emailInput.value.trim();
-        const displayName = elements.nameInput.value.trim();
-        savePendingEnrollment({ email, displayName });
-
         const client = await getClient();
+        const pending = readPendingEnrollment();
+        if (pending?.awaitingCode) {
+          const { data, error } = await client.auth.verifyOtp({
+            email: pending.email,
+            token: elements.codeInput.value.trim(),
+            type: "email",
+          });
+          if (error) {
+            throw error;
+          }
+          session = data.session;
+          await refreshLeaderboard();
+          return;
+        }
+
+        const enrollment = {
+          email: elements.emailInput.value.trim(),
+          displayName: elements.nameInput.value.trim(),
+          awaitingCode: true,
+        };
+        savePendingEnrollment(enrollment);
         const { error } = await client.auth.signInWithOtp({
-          email,
-          options: { emailRedirectTo: new URL("./", location.href).href },
+          email: enrollment.email,
         });
         if (error) {
           clearPendingEnrollment();
           throw error;
         }
+        renderAccount(enrollment);
         setStatus(
-          "Check your email for the sign-in link. Open it on this device, then open the leaderboard to publish your stats.",
+          `A sign-in code was sent to ${enrollment.email}. Return to Sip Deck and enter the code here.`,
           "success",
         );
         return;
@@ -266,6 +304,33 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       sourceMismatch = false;
       clearPendingEnrollment();
       await refreshLeaderboard();
+    } catch (error) {
+      setStatus(formatError(error), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    if (busy) {
+      return;
+    }
+
+    const pending = readPendingEnrollment();
+    if (!pending?.awaitingCode) {
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const client = await getClient();
+      const { error } = await client.auth.signInWithOtp({
+        email: pending.email,
+      });
+      if (error) {
+        throw error;
+      }
+      setStatus(`Another sign-in code was sent to ${pending.email}.`, "success");
     } catch (error) {
       setStatus(formatError(error), "error");
     } finally {
@@ -323,11 +388,25 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
   }
 
   function renderAccount(pending = null) {
-    elements.emailField.hidden = Boolean(session);
-    elements.emailInput.required = !session;
-    elements.consentField.hidden = Boolean(ownProfile);
-    elements.consentInput.required = !ownProfile;
-    elements.consentInput.checked = Boolean(pending && !ownProfile);
+    const awaitingCode = Boolean(!session && pending?.awaitingCode);
+    if (awaitingCode && !lastAwaitingCode) {
+      elements.codeInput.value = "";
+    }
+    lastAwaitingCode = awaitingCode;
+
+    elements.emailField.hidden = Boolean(session) || awaitingCode;
+    elements.emailInput.required = !session && !awaitingCode;
+    elements.nameField.hidden = awaitingCode;
+    elements.nameInput.required = !awaitingCode;
+    elements.codeField.hidden = !awaitingCode;
+    elements.codeInput.required = awaitingCode;
+    elements.resendCodeButton.hidden = !awaitingCode;
+    elements.changeEmailButton.hidden = !awaitingCode;
+    elements.consentField.hidden = Boolean(ownProfile) || awaitingCode;
+    elements.consentInput.required = !ownProfile && !awaitingCode;
+    elements.consentInput.checked = Boolean(
+      pending && !ownProfile && !awaitingCode,
+    );
     elements.deviceSwitchField.hidden = !sourceMismatch;
     elements.deviceSwitchInput.required = sourceMismatch;
     elements.deviceSwitchInput.checked = false;
@@ -356,11 +435,16 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
       } else if (!elements.nameInput.value) {
         elements.nameInput.value = "";
       }
+    } else if (awaitingCode) {
+      elements.formTitle.textContent = "Enter your email code";
+      elements.formNote.textContent =
+        `A six-digit sign-in code was sent to ${pending.email}. Enter it below to finish signing in and publish your totals.`;
+      elements.submitButton.textContent = "Verify code";
     } else {
       elements.formTitle.textContent = "Join the leaderboard";
       elements.formNote.textContent =
-        "Browse without an account. Publishing uses an email sign-in link; no password is needed.";
-      elements.submitButton.textContent = "Email me a sign-in link";
+        "Browse without an account. Publishing uses a one-time email code; no password is needed.";
+      elements.submitButton.textContent = "Send sign-in code";
       if (pending) {
         elements.nameInput.value = pending.displayName;
         elements.emailInput.value = pending.email;
@@ -410,6 +494,9 @@ export function initializeLeaderboard({ getSummary, openDialog }) {
     elements.refreshButton.disabled = value;
     elements.submitButton.disabled = value;
     elements.stopButton.disabled = value;
+    elements.codeInput.disabled = value;
+    elements.resendCodeButton.disabled = value;
+    elements.changeEmailButton.disabled = value;
   }
 }
 
@@ -476,6 +563,17 @@ function clearPendingEnrollment() {
 function formatError(error) {
   if (error?.code === "23505") {
     return "That display name is already in use. Try another.";
+  }
+  if (
+    error?.code === "otp_expired" ||
+    /(?:invalid|expired).*(?:otp|token)|(?:otp|token).*(?:invalid|expired)/i.test(
+      error?.message ?? "",
+    )
+  ) {
+    return "That code is incorrect or expired. Request a new code and try again.";
+  }
+  if (/rate limit|too many requests/i.test(error?.message ?? "")) {
+    return "Please wait a minute before requesting another sign-in code.";
   }
   if (
     error?.code === "42P01" ||

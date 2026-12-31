@@ -1015,6 +1015,19 @@ h2 {
   gap: 11px;
 }
 
+.leaderboard-code-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.leaderboard-code-actions .text-button {
+  min-height: 36px;
+  padding: 3px 0;
+  text-align: left;
+}
+
 .leaderboard-account .field {
   margin: 0;
 }
